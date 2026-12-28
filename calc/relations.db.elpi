@@ -1,11 +1,10 @@
-% The signature of the database relations.db: no code here, see context_lib.elpi
-% for what is needed to write rules for step-by-context-aux.
+% The signature of the database relations.db: no code here, see calc.elpi.
 
 % [relation-sides R X Y] the relation R is between X and Y. Rules are needed only
-% when these are not the last two arguments of R, see sides in context_lib.elpi
+% when these are not the last two arguments of R, see sides in calc.elpi
 pred relation-sides term -> term, term.
 
-%%% step %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % [trans G GL GR P] P proves transitivity: P : GL -> GR -> G, where
 % G = R x z, GL = R1 x y and GR = R2 y z. See Elpi add_transitivity.
@@ -15,7 +14,7 @@ pred trans term -> term, term, term.
 % G = R x y. See Elpi add_inclusion.
 pred incl -> term, term, term.
 
-%%% context %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% replacement %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % The constants convertible to the map of Corelib.
 pred map-symbol gref.
@@ -29,15 +28,23 @@ data pat.
 symb pat    : int -> term -> pat. % t in [in t], or a side of the equation
 symb in-pat : int -> term -> pat. % [in X in t], X is abstracted as well
 
-% [step-by-context-aux X1 Pats New H X2 P N] P : X1 = X2 where N occurrences
+% [replace-in X1 Pats New H X2 P N] P : X1 = X2 where N occurrences
 % are replaced, each one justified by the hole H
-pred step-by-context-aux term, list pat, pat, term -> term, term, int.
+pred replace-in term, list pat, pat, term -> term, term, int.
 
-% When it holds step-by-context-aux fails with an error message if a term to
+% The name that the user gives to an hypothesis on a variable: the first argument.
+% The lemma for an operator can give one for the range, as x \in l, and one for the
+% filter, as P x.
+data hyp-kind.
+symb range  : hyp-kind.
+symb filter : hyp-kind.
+pred given-name string, hyp-kind -> string.
+
+% When it holds replace-in fails with an error message if a term to
 % replace is in a sub-term it cannot traverse, which is otherwise left unchanged
 pred explain.
 
-% [under-operator X1 Pats New H X2 P N] same as step-by-context-aux, but X1 is
+% [under-operator X1 Pats New H X2 P N] same as replace-in, but X1 is
 % an operator with a function as argument, such as map or \sum. To support an
 % operator add a rule to this predicate: it is tried before the generic rules.
 pred under-operator term, list pat, pat, term -> term, term, int.

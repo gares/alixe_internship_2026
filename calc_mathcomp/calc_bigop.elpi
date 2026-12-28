@@ -1,7 +1,7 @@
-% MathComp: the order on nat and, for the tactic context, the operators \big, map
+% MathComp: the order on nat and, for the replacement, the operators \big, map
 % and foldl. When the elements are in an eqType the side goals are for x \in L
 
-accumulate "Calc/context_lib".
+accumulate "Calc/calc".
 
 % x < y is x.+1 <= y: this rule goes first
 relation-sides {{ is_true (leq (S lp:X) lp:Y) }} X Y.
@@ -15,13 +15,13 @@ eqtype? T :- coq.elaborate-skeleton T {{ eqType }} _ ok.
 under-operator (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
                (app [global {{:gref seq.map}},A,B,fun Nx Tx F2,L2]) P' N :-
   eqtype? A,
-  step-by-context-aux L1 Pats New H L2 PL NL,
+  replace-in L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ range_hyp (lp:x \in lp:L1) }} (Th x),
-    fresh-name `H` (Th x) Nh,
+    hyp-type {{ lp:x \in lp:L1 }} (Th x),
+    hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
+      replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
   N is NL + NF,
   transform-proof N X {{ eq_in_map_seq lp:PL lp:{{
     fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
@@ -29,22 +29,22 @@ under-operator (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats Ne
 % map over any type: as for the map of Corelib, which is convertible to it
 under-operator (app [global {{:gref seq.map}}|Args1]) Pats New H
                (app [global {{:gref seq.map}}|Args2]) P N :-
-  step-by-context-aux (app [global {{:gref ListDef.map}}|Args1]) Pats New H
+  replace-in (app [global {{:gref ListDef.map}}|Args1]) Pats New H
                       (app [global {{:gref ListDef.map}}|Args2]) P N.
 
 % foldl over an eqType
 under-operator (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
                (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
   eqtype? A,
-  step-by-context-aux I1 Pats New H I2 PI NI,
-  step-by-context-aux L1 Pats New H L2 PL NL,
+  replace-in I1 Pats New H I2 PI NI,
+  replace-in L1 Pats New H L2 PL NL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
     instantiate-replacement Nz z Pats New (Pats1 z) (New1 z),
     instantiate-replacement Nx x (Pats1 z) (New1 z) (Pats2 z x) (New2 z x),
-    hyp-type {{ range_hyp (lp:x \in lp:L1) }} (Th x),
-    fresh-name `H` (Th x) Nh,
+    hyp-type {{ lp:x \in lp:L1 }} (Th x),
+    hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      step-by-context-aux (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x h) NF),
+      replace-in (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x h) NF),
   N is NI + NL + NF,
   transform-proof N X {{ eq_in_foldl lp:PI lp:PL lp:{{
     fun Nz Tz z\ fun Nx Tx x\ fun Nh (Th x) h\ PF z x h }} }} P'.
@@ -52,12 +52,12 @@ under-operator (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z 
 % foldl over any type
 under-operator (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
                (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
-  step-by-context-aux I1 Pats New H I2 PI NI,
-  step-by-context-aux L1 Pats New H L2 PL NL,
+  replace-in I1 Pats New H I2 PI NI,
+  replace-in L1 Pats New H L2 PL NL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
     instantiate-replacement Nz z Pats New (Pats1 z) (New1 z),
     instantiate-replacement Nx x (Pats1 z) (New1 z) (Pats2 z x) (New2 z x),
-    step-by-context-aux (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x) NF),
+    replace-in (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x) NF),
   N is NI + NL + NF,
   transform-proof N X {{ eq_foldl lp:PI lp:PL lp:{{
     fun Nz Tz z\ fun Nx Tx x\ PF z x }} }} P'.
@@ -74,10 +74,10 @@ under-operator
   eqtype? A,
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ range_hyp (lp:x \in lp:L) }} (Th x),
-    fresh-name `H` (Th x) Nh,
+    hyp-type {{ lp:x \in lp:L }} (Th x),
+    hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) N),
+      replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) N),
   transform-proof N X {{ eq_big_seq lp:{{ fun Nx Tx F2 }} lp:{{
       fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
 
@@ -90,14 +90,14 @@ under-operator
   eqtype? A,
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ range_hyp (lp:x \in lp:L) }} (Th x),
-    fresh-name `H` (Th x) Nh,
+    hyp-type {{ lp:x \in lp:L }} (Th x),
+    hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      step-by-context-aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x h) NC,
-      hyp-type {{ pred_hyp lp:{{ C1 x }} }} (Tc x),
-      fresh-name `H` (Tc x) Nc,
+      replace-in (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x h) NC,
+      hyp-type (C1 x) (Tc x),
+      hyp-name filter Nx (Tc x) Nc,
       @pi-decl Nc (Tc x) c\
-        step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h c) NF),
+        replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h c) NF),
   N is NC + NF,
   transform-proof N X {{ eq_big_all lp:{{ fun Nx Tx x\ fun Nh (Th x) h\ PC x h }} lp:{{
       fun Nx Tx x\ fun Nh (Th x) h\ fun Nc (Tc x) c\ PF x h c }} }} P'.
@@ -110,7 +110,7 @@ under-operator
          {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x) N),
+    replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x) N),
   transform-proof N X {{ eq_bigr_no_pred lp:{{ fun Nx Tx PF }} }} P'.
 
 % \big[Op/Idx]_(x <- L | C x) F x over any type
@@ -121,11 +121,11 @@ under-operator
          {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    step-by-context-aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x) NC,
-    hyp-type {{ pred_hyp lp:{{ C1 x }} }} (Tc x),
-    fresh-name `H` (Tc x) Nc,
+    replace-in (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x) NC,
+    hyp-type (C1 x) (Tc x),
+    hyp-name filter Nx (Tc x) Nc,
     @pi-decl Nc (Tc x) c\
-      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x c) NF),
+      replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x c) NF),
   N is NC + NF,
   transform-proof N X {{ eq_big lp:{{ fun Nx Tx C2 }} lp:{{ fun Nx Tx F2 }}
     lp:{{ fun Nx Tx PC }} lp:{{ fun Nx Tx x\ fun Nc (Tc x) c\ PF x c }} }} P'.
