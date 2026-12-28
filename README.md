@@ -30,8 +30,8 @@ Qed.
 ## Files
 
 - `calc/`: the tactics, without MathComp (`calc.v`, opam package `rocq-calc`)
-- `calc_mathcomp/`: support for MathComp's `\big` operators (`calc_bigop.v`, opam
-  package `rocq-calc-mathcomp`)
+- `calc_mathcomp/`: support for MathComp's `\big` operators, `map` and `foldl`
+  (`calc_bigop.v`, opam package `rocq-calc-mathcomp`)
 - `tests/`: examples (`test.v`)
 
 Each directory has its own `_RocqProject`. Without MathComp, use
@@ -118,7 +118,9 @@ context (i + 1) = (1 + i) by apply: addnC.
 ```
 
 Besides `\big` operators, `context` works under Corelib's `map` (the one of
-Stdlib) and MathComp's `map`. It also works under `fold_left`, but since this
+Stdlib) and, with `calc_bigop`, under MathComp's `map` and `foldl`. If the
+elements of the list live in an `eqType`, the side goals have `i \in l` in the
+context, as for `\big`. It also works under Stdlib's `fold_left`, but since this
 project does not depend on Stdlib you first have to declare it:
 
 ```coq

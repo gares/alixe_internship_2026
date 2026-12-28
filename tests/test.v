@@ -70,6 +70,63 @@ context [in X in ((acc * i) + X)] (acc * i) = (i * acc).
 by [].
 Qed.
 
+(* The side goals mention x \in l when the elements live in an eqType *)
+Goal forall l, all (leq 1) l -> [seq i - 1 + 1 | i <- l] = l.
+Proof.
+move=> l /allP l_gt0.
+context (i - 1 + 1) = i.
+  by apply: subnK; apply: l_gt0.
+exact: map_id.
+Qed.
+
+Goal forall l, all (leq 1) l ->
+  foldl (fun acc i => acc + (i - 1 + 1)) 0 l = foldl addn 0 l.
+Proof.
+move=> l /allP l_gt0.
+context (i - 1 + 1) = i.
+  by apply: subnK; apply: l_gt0.
+by [].
+Qed.
+
+(* No such hypothesis otherwise *)
+Goal forall (T : Type) (f : T -> nat) l,
+  [seq f x + 0 | x <- l] = [seq f x | x <- l].
+Proof.
+move=> T f l.
+context (f x + 0) = (f x).
+  by rw addn0.
+by [].
+Qed.
+
+Goal forall (T : Type) (f : T -> nat) l,
+  foldl (fun acc x => acc + (f x + 0)) 0 l = foldl (fun acc x => acc + f x) 0 l.
+Proof.
+move=> T f l.
+context (f x + 0) = (f x).
+  by rw addn0.
+by [].
+Qed.
+
+(* In the function, in the initial value and in the list *)
+Goal forall a b l,
+  foldl (fun acc i => acc * (a + b) + i) (a + b) (a + b :: l) =
+  foldl (fun acc i => acc * (b + a) + i) (b + a) (b + a :: l).
+Proof.
+move=> a b l.
+context (a + b) = (b + a) by apply: addnC.
+by [].
+Qed.
+
+Goal forall l,
+  foldl (fun acc i => acc * i + acc * i) 0 l =
+  foldl (fun acc i => acc * i + i * acc) 0 l.
+Proof.
+move=> l.
+context [in X in (_ + X)] (acc * i) = (i * acc).
+  by rw mulnC.
+by [].
+Qed.
+
 Goal
   \sum_(0 <= k < 5) (\prod_(0 <= j < 7) ((k + j) + (k + j))) =
   \sum_(0 <= k < 5) (\prod_(0 <= j < 7) ((k + j) + (j + k))).

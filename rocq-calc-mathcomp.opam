@@ -2,7 +2,7 @@ opam-version: "2.0"
 synopsis: "Calculational proofs in Rocq: support for MathComp's big operators"
 description: """
 Extends the context tactic of rocq-calc to work under the big operators of
-MathComp, such as \\sum and \\prod."""
+MathComp, such as \\sum and \\prod, and under its map and foldl."""
 maintainer: ["Enrico Tassi"]
 authors: ["Alixe" "Enrico Tassi"]
 license: "MIT"

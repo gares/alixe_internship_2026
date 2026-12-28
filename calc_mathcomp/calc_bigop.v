@@ -22,8 +22,85 @@ apply: eq_big => i; first by apply: andb_id2l => /eqP12.
 by case/andP=> /eqF.
 Qed.
 
+Lemma eq_in_map_seq [S : eqType] [T : Type] [f g : S -> T] [s1 s2 : seq S] :
+  s1 = s2 -> (forall x, x \in s1 -> f x = g x) -> map f s1 = map g s2.
+Proof. by move=> <- eqfg; apply/eq_in_map. Qed.
+
+Lemma eq_foldl [T R : Type] [f g : R -> T -> R] [z1 z2 : R] [s1 s2 : seq T] :
+  z1 = z2 -> s1 = s2 -> (forall z x, f z x = g z x) ->
+  foldl f z1 s1 = foldl g z2 s2.
+Proof. by move=> <- <- eqfg; elim: s1 z1 => //= x s IHs z; rw eqfg. Qed.
+
+Lemma eq_in_foldl [T : eqType] [R : Type] [f g : R -> T -> R] [z1 z2 : R]
+    [s1 s2 : seq T] :
+    z1 = z2 -> s1 = s2 -> (forall z x, x \in s1 -> f z x = g z x) ->
+  foldl f z1 s1 = foldl g z2 s2.
+Proof.
+move=> <- <-; elim: s1 z1 => //= x s IHs z eqfg.
+rw eqfg ?mem_head //; apply: IHs => {}z y s_y.
+by apply: eqfg; rw inE s_y orbT.
+Qed.
+
 Elpi Accumulate relations.db lp:{{
-  map_symbol {{:gref seq.map}}.
+  % seq.map over an eqType: the side goals are proved for x \in L1
+  step_by_context_aux (app [global {{:gref seq.map}},A,B,fun N TA F1,L1] as X1)
+                      (app [global {{:gref seq.map}},A,B,fun N TA F2,L2])
+                      Y1 Y2 T P' J :-
+    coq.elaborate-skeleton A {{eqType}} _ ok,
+    step_by_context_aux L1 L2 Y1 Y2 T PL IL,
+    ( @pi-decl N TA x\
+      instantiate-replacement N TA x Y1 Y2 (Y1' x) (Y2' x),
+      coq.string->name "H" H0,
+      fresh-name H0 {{lp:x \in lp:L1}} H,
+      ( @pi-decl H {{lp:x \in lp:L1}} h\
+        step_by_context_aux (F1 x) (F2 x) (Y1' x) (Y2' x) _ (PF x h) IF
+      )
+    ),
+    J is IL + IF,
+    transform_proof J X1 {{eq_in_map_seq lp:PL lp:{{fun N TA x\ (fun H {{lp:x \in lp:L1}} h\ PF x h)}}}} P'.
+
+  % seq.map over any type: as for the map of Corelib, which is convertible to it
+  step_by_context_aux (app [global {{:gref seq.map}}|Args1])
+                      (app [global {{:gref seq.map}}|Args2]) Y1 Y2 T P J :-
+    step_by_context_aux (app [global {{:gref ListDef.map}}|Args1])
+                        (app [global {{:gref ListDef.map}}|Args2]) Y1 Y2 T P J.
+
+  % foldl over an eqType: the side goals are proved for x \in L1
+  step_by_context_aux (app [global {{:gref foldl}},A,R,(fun Nz TR z\ fun Nx TA x\ F1 z x),I1,L1] as X1)
+                      (app [global {{:gref foldl}},A,R,(fun Nz TR z\ fun Nx TA x\ F2 z x),I2,L2])
+                      Y1 Y2 T P' J :-
+    coq.elaborate-skeleton A {{eqType}} _ ok,
+    step_by_context_aux I1 I2 Y1 Y2 T PI II,
+    step_by_context_aux L1 L2 Y1 Y2 T PL IL,
+    ( @pi-decl Nz TR z\
+      ( @pi-decl Nx TA x\
+        instantiate-replacement Nz TR z Y1 Y2 (Y1' z) (Y2' z),
+        instantiate-replacement Nx TA x (Y1' z) (Y2' z) (Y1'' z x) (Y2'' z x),
+        coq.string->name "H" H0,
+        fresh-name H0 {{lp:x \in lp:L1}} H,
+        ( @pi-decl H {{lp:x \in lp:L1}} h\
+          step_by_context_aux (F1 z x) (F2 z x) (Y1'' z x) (Y2'' z x) _ (PF z x h) IF
+        )
+      )
+    ),
+    J is II + IL + IF,
+    transform_proof J X1 {{eq_in_foldl lp:PI lp:PL lp:{{fun Nz TR z\ (fun Nx TA x\ (fun H {{lp:x \in lp:L1}} h\ PF z x h))}}}} P'.
+
+  % foldl over any type
+  step_by_context_aux (app [global {{:gref foldl}},A,R,(fun Nz TR z\ fun Nx TA x\ F1 z x),I1,L1] as X1)
+                      (app [global {{:gref foldl}},A,R,(fun Nz TR z\ fun Nx TA x\ F2 z x),I2,L2])
+                      Y1 Y2 T P' J :-
+    step_by_context_aux I1 I2 Y1 Y2 T PI II,
+    step_by_context_aux L1 L2 Y1 Y2 T PL IL,
+    ( @pi-decl Nz TR z\
+      ( @pi-decl Nx TA x\
+        instantiate-replacement Nz TR z Y1 Y2 (Y1' z) (Y2' z),
+        instantiate-replacement Nx TA x (Y1' z) (Y2' z) (Y1'' z x) (Y2'' z x),
+        step_by_context_aux (F1 z x) (F2 z x) (Y1'' z x) (Y2'' z x) _ (PF z x) IF
+      )
+    ),
+    J is II + IL + IF,
+    transform_proof J X1 {{eq_foldl lp:PI lp:PL lp:{{fun Nz TR z\ (fun Nx TA x\ PF z x)}}}} P'.
 
   step_by_context_aux ({{ \big[ lp:Op / lp:Idx ]_( i <- lp:L) lp:(F1 i) }} as X1)
                        {{ @bigop.body lp:B lp:A lp:Idx lp:L lp:{{fun N A x\ {{@BigBody lp:B lp:A lp:x lp:Op true lp:{{F2 x}}}}}}}}
