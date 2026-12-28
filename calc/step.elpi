@@ -1,0 +1,28 @@
+% The tactic step
+
+accumulate "Calc/relations.db".
+
+% [step G GL P] P : G is a transitivity step whose first premise is GL
+pred step term, term -> term.
+
+% If we have a direct inclusion between the last goal and the last subgoal,
+% we could avoid creating a new goal:
+%   step G GL _ :- coq.unify-leq G GL ok.
+%   step G GL {{ lp:IF _ }} :- incl GL G IF.
+
+% Directly apply one transitivity rule
+step G GL {{ lp:TF _ _ }} :-
+  trans G GL _ TF.
+
+step G GL {{ lp:TF (lp:IF _) _ }} :-
+  incl GL I IF,
+  trans G I _ TF.
+
+step _ _ _ :-
+  coq.ltac.fail _ "No applicable rule".
+
+solve (goal _ _ E _ [trm F] as G) GL :-
+  step E F T, !,
+  if (refine T G GL) true (coq.ltac.fail _ "Refinement failed").
+solve _ _ :-
+  coq.ltac.fail _ "Unable to fullfill the rewrite".

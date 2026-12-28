@@ -1,0 +1,12 @@
+# The project of the Elpi files of rocq-calc, for elpi-lsp (outside Rocq).
+# rocq-elpi gives the prelude of an Elpi Tactic (the approximation of its
+# quotations, the documentation of its builtins and its templates).
+name = "rocq-calc"
+use = ["+rocq-elpi"]
+
+[warnings]
+flex-clause = "off"
+
+# the logical path of _RocqProject (-Q . Calc)
+[paths]
+"Calc" = "+/."

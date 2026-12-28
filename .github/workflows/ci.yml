@@ -34,6 +34,11 @@ jobs:
               opam install -y -v -j 2 --with-test rocq-calc rocq-calc-mathcomp
               opam list
             endGroup
+            startGroup "Check the Elpi files as elpi-lsp sees them"
+              opam install -y -j 2 rocq-elpi-lsp-shim
+              elpi -check-package rocq-calc
+              elpi -check-package rocq-calc-mathcomp
+            endGroup
       - name: Restore permissions
         if: ${{ always() }}
         run: sudo chown -R "$(id -u):$(id -g)" .

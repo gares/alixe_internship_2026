@@ -1,0 +1,69 @@
+% The signature of the database relations.db, and what is needed to extend it.
+% A file adding rules to the database accumulates this one, hence its quotations
+% are read again in the context of that file: use only names of Corelib, in full.
+
+%%% step %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% [trans G GL GR P] P proves transitivity: P : GL -> GR -> G, where
+% G = R x z, GL = R1 x y and GR = R2 y z. See Elpi add_transitivity.
+pred trans term -> term, term, term.
+
+% [incl GL G P] P proves an inclusion: P : GL -> G, where GL = R1 x y and
+% G = R x y. See Elpi add_inclusion.
+pred incl -> term, term, term.
+
+%%% context %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% The constants convertible to the map of Corelib.
+pred map_symbol gref.
+
+% The constants convertible to the fold_left of Stdlib.
+pred fold_left_symbol gref.
+
+% A term the user wrote, open on the variables bound in the goal: the integer
+% counts the ones that are still abstracted (by fun).
+data pat.
+symb pat    : int -> term -> pat. % t in [in t], or a side of the equation
+symb in_pat : int -> term -> pat. % [in X in t], X is abstracted as well
+
+% [step_by_context_aux X1 Pats New H X2 P N] P : X1 = X2 where N occurrences
+% are replaced, each one justified by the hole H
+pred step_by_context_aux term, list pat, pat, term -> term, term, int.
+
+%%% helpers for the rules of step_by_context_aux %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% [transform_proof N X P P'] P' is P, or reflexivity if nothing is replaced
+func transform_proof int, term, term -> term.
+transform_proof 0 X _ {{ Logic.eq_refl lp:X }} :- !.
+transform_proof _ _ P P.
+
+% [instantiate-replacement Nx X Pats New Pats' New'] when going under the
+% binder for X, of name Nx, replace by X the variable of the same name in the
+% terms of the user
+pred instantiate-replacement name, term, list pat, pat -> list pat, pat.
+instantiate-replacement Nx X Pats New Pats' New' :-
+  instantiate Nx X New New',
+  std.map Pats (instantiate Nx X) Pats'.
+
+pred instantiate name, term, pat -> pat.
+instantiate _ _ (pat 0 T) (pat 0 T).
+instantiate _ _ (in_pat 0 T) (in_pat 0 T).
+instantiate Nx X (pat N F) (pat M F1) :-
+  remove-binder-for Nx X F F1,
+  M is N - 1.
+instantiate Nx X (in_pat N (fun Ny Ty F)) (in_pat M (fun Ny Ty F1)) :-
+  @pi-decl Ny Ty y\ instantiate Nx X (pat N (F y)) (pat M (F1 y)).
+instantiate _ _ P P.
+
+pred remove-binder-for name, term, term -> term.
+remove-binder-for Nx X (fun Ny _ F) (F X) :-
+  coq.name->id Nx ID,
+  coq.name->id Ny ID.
+remove-binder-for Nx X (fun Ny Ty F) (fun Ny Ty F1) :-
+  @pi-decl Ny Ty y\ remove-binder-for Nx X (F y) (F1 y).
+
+% [fresh-name N Ty M] M is based on N but fresh in the current proof context
+func fresh-name name, term -> name.
+fresh-name N Ty M :-
+  coq.ltac.fresh-id {coq.name->id N} Ty ID,
+  coq.id->name ID M.

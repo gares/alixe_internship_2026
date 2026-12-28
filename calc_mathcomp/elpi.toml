@@ -1,0 +1,13 @@
+# The project of the Elpi files of rocq-calc-mathcomp, for elpi-lsp (outside
+# Rocq). See also ../calc/elpi.toml.
+name = "rocq-calc-mathcomp"
+use = ["+rocq-elpi"]
+
+[warnings]
+flex-clause = "off"
+
+# the logical path of _RocqProject (-Q . Calc and -Q ../calc Calc). Once
+# installed the files of rocq-calc are in ../rocq-calc: the missing directory
+# is ignored.
+[paths]
+"Calc" = ["+/.", "+/../calc", "+/../rocq-calc"]

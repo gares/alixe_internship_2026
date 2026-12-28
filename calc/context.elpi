@@ -1,0 +1,82 @@
+% The rules of step_by_context_aux that do not depend on a library
+
+accumulate "Calc/relations.db".
+
+step_by_context_aux X1 [in_pat 0 (fun _ _ F), Old] New H X2 P' N :-
+  coq.typecheck X1 Ty ok,
+  coq.elaborate-skeleton (F T1) Ty F1 ok,
+  X1 = F1,
+  step_by_context_aux T1 [Old] New H T2 P N,
+  coq.elaborate-skeleton (F T2) Ty F2 ok,
+  X2 = F2,
+  transform_proof N X1 {{ @f_equal _ _ lp:{{ fun _ _ F }} lp:T1 lp:T2 lp:P }} P'.
+
+step_by_context_aux X1 [pat 0 Old] (pat 0 New) H New' H 1 :-
+  coq.typecheck X1 Ty ok,
+  coq.elaborate-skeleton Old Ty Old' ok,
+  coq.elaborate-skeleton New Ty New' ok,
+  X1 = Old'.
+
+step_by_context_aux X1 [pat 0 In|Pats] New H X2 P N :-
+  coq.typecheck X1 Ty ok,
+  coq.elaborate-skeleton In Ty In' ok,
+  X1 = In',
+  step_by_context_aux X1 Pats New H X2 P N.
+
+step_by_context_aux (app [global Map,A,B,fun Nx Tx F1,L1] as X) Pats New H
+                    (app [global Map,A,B,fun Nx Tx F2,L2]) P' N :-
+  map_symbol Map,
+  step_by_context_aux L1 Pats New H L2 PL NL,
+  (@pi-decl Nx Tx x\
+    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
+    fresh-name `H` {{ In lp:x lp:L1 }} Nh,
+    @pi-decl Nh {{ In lp:x lp:L1 }} h\
+      step_by_context_aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
+  N is NL + NF,
+  transform_proof N X {{ map_equal lp:PL lp:{{
+    fun Nx Tx x\ fun Nh {{ In lp:x lp:L1 }} h\ PF x h }} }} P'.
+
+step_by_context_aux (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] as X) Pats New H
+                    (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F2 x y),L2,I2]) P' N :-
+  fold_left_symbol Fold,
+  step_by_context_aux L1 Pats New H L2 PL NL,
+  step_by_context_aux I1 Pats New H I2 PI NI,
+  (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
+    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
+    instantiate-replacement Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
+    fresh-name `H` {{ In lp:y lp:L1 }} Nh,
+    @pi-decl Nh {{ In lp:y lp:L1 }} h\
+      step_by_context_aux (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),
+  N is NL + NI + NF,
+  transform_proof N X {{ fold_equal lp:PL lp:PI lp:{{
+    fun Nx Tx x\ fun Ny Ty y\ fun Nh {{ In lp:y lp:L1 }} h\ PF x y h }} }} P'.
+
+step_by_context_aux (app [fun Nx Tx F1,X1|L1] as X) Pats New H
+                    (app [fun Nx Tx F2,X2|L2]) P' N :-
+  step_by_context_aux X1 Pats New H X2 PX NX,
+  (@pi-decl Nx Tx x\
+    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
+    step_by_context_aux (app [F1 x|L1]) (Pats1 x) (New1 x) _ (app [F2 x|L2]) (PF x) NF),
+  N is NF + NX,
+  transform_proof N X {{ f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P'.
+
+step_by_context_aux (app [F1|L1] as X1) Pats New H (app [F2|L2]) P' N :-
+  app_rewrite F1 {std.rev L1} Pats New H F2 L2R P N,
+  std.rev L2R L2,
+  transform_proof N X1 P P'.
+
+step_by_context_aux X _ _ _ X {{ refl_equal lp:X }} 0 :- name X.
+step_by_context_aux (global _ as C) _ _ _ C {{ @refl_equal Type lp:C }} 0 :-
+  coq.typecheck-ty C _ ok.
+step_by_context_aux (global _ as C) _ _ _ C {{ refl_equal lp:C }} 0.
+
+% [app_rewrite F1 L1 Pats New H F2 L2 P N] as step_by_context_aux on F1
+% applied to L1, but the arguments L1 and L2 are in reverse order
+pred app_rewrite term, list term, list pat, pat, term -> term, list term, term, int.
+app_rewrite F1 [] Pats New H F2 [] P N :-
+  step_by_context_aux F1 Pats New H F2 P N.
+app_rewrite F1 [X1|L1] Pats New H F2 [X2|L2] P' N :-
+  step_by_context_aux X1 Pats New H X2 PX NX,
+  app_rewrite F1 L1 Pats New H F2 L2 PF NF,
+  N is NX + NF,
+  transform_proof N (app [F1,X1|L1]) {{ f_equal_equal lp:PF lp:PX }} P'.

@@ -1,0 +1,21 @@
+% The command add_inclusion
+
+accumulate "Calc/relations.db".
+
+% [compile Ty P C] C is the clause for incl given by the lemma P : Ty
+func compile term, term -> prop.
+compile (prod N T x\ prod _ (GL x) y\ G x y) P (pi x\ C x) :- !,
+  @pi-decl N T x\ sigma P'\
+    coq.mk-app P [x] P',
+    compile (prod _ (GL x) y\ G x y) P' (C x).
+compile {{ lp:GL -> lp:G }} P (incl GL G P) :- !,
+  GL = app L1, std.rev L1 [Y,X|_],
+  G  = app L2, std.rev L2 [Y,X|_].
+compile T P C :-
+  whd1 T T',
+  compile T' P C.
+
+main [trm P] :-
+  coq.typecheck P Ty ok,
+  compile Ty P C,
+  coq.elpi.accumulate _ "relations.db" (clause _ _ C).

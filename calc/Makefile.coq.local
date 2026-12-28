@@ -1,0 +1,12 @@
+# Included by Makefile.coq. Rocq only tracks the .elpi files named in the .v file
+calc.vo : $(wildcard *.elpi)
+
+# The .elpi files are installed twice: next to the .vo files, for Rocq, and in a
+# findlib package together with elpi.toml, for elpi-lsp and elpi -check-package.
+FINDLIB_DIR = $(COQPLUGININSTALL)/rocq-calc
+
+install-extra::
+	$(HIDE)install -d $(COQLIBINSTALL)/Calc $(FINDLIB_DIR)
+	$(HIDE)install -m 0644 $(wildcard *.elpi) $(COQLIBINSTALL)/Calc
+	$(HIDE)install -m 0644 elpi.toml $(wildcard *.elpi) $(FINDLIB_DIR)
+	$(HIDE)echo 'description = "The Elpi files of the Rocq library rocq-calc"' > $(FINDLIB_DIR)/META

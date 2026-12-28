@@ -30,8 +30,14 @@ Qed.
 ## Files
 
 - `calc/`: the tactics, without MathComp (`calc.v`, opam package `rocq-calc`)
+  - `relations.db.elpi`: the predicates of the database `relations.db`, and what
+    is needed to add rules to it
+  - `add_transitivity.elpi`, `add_inclusion.elpi`: the commands that register
+    relations
+  - `step.elpi`: the tactic `step`
+  - `context.elpi`, `context_tactic.elpi`: the rules and the tactic `context`
 - `calc_mathcomp/`: support for MathComp's `\big` operators, `map` and `foldl`
-  (`calc_bigop.v`, opam package `rocq-calc-mathcomp`)
+  (`calc_bigop.v` and `calc_bigop.elpi`, opam package `rocq-calc-mathcomp`)
 - `tests/`: examples (`test.v`)
 
 Each directory has its own `_RocqProject`. Without MathComp, use
@@ -57,6 +63,19 @@ opam pin add -n rocq-calc.dev .
 opam pin add -n rocq-calc-mathcomp.dev .
 opam install rocq-calc rocq-calc-mathcomp
 ```
+
+## Editing the Elpi files
+
+The `.elpi` files use the syntax of Elpi 4 and can be edited with `elpi-lsp`,
+which reads the `elpi.toml` next to them. It needs two more opam packages:
+
+```
+opam install elpi-lsp rocq-elpi-lsp-shim
+```
+
+`elpi-lsp -debug file.elpi` prints what an editor would show for one file. Once
+the packages are installed, `elpi -check-package rocq-calc` (or
+`rocq-calc-mathcomp`) checks all of their `.elpi` files.
 
 ## Syntax
 
