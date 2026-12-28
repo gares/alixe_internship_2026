@@ -12,7 +12,6 @@ dev-repo: "git+https://github.com/gares/alixe_internship_2026.git"
 tags: ["logpath:Calc"]
 depends: [
   "rocq-core" {>= "9.3"}
-  "rocq-stdlib"
   "rocq-elpi" {>= "3.7.0"}
 ]
 build: [make "-j%{jobs}%" "build-calc"]

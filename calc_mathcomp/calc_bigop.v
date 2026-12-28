@@ -1,5 +1,3 @@
-From Stdlib Require Import Arith.
-From Stdlib Require Import List.
 From elpi Require Import elpi.
 From mathcomp Require Import all_ssreflect.
 From Calc Require Import calc.
@@ -8,45 +6,25 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
-Lemma eq_bigr_no_pred:
-  forall [R:Type] [idx: R] [op: R->R->R] [I:Type] [r:seq I] [F1:I->R] (F2:I->R),
-    (forall i:I, F1 i = F2 i) -> 
-      \big[op/idx]_(i <- r)  F1 i =
-      \big[op/idx]_(i <- r)  F2 i.
-Proof.
-  intros R idx op I r F1 F2 H.
-  apply eq_bigr.
-  intros i H1.
-  apply H.
-Qed.
+Lemma eq_bigr_no_pred [R : Type] [idx : R] [op : R -> R -> R] [I : Type]
+    [r : seq I] [F1 F2 : I -> R] :
+    (forall i, F1 i = F2 i) ->
+  \big[op/idx]_(i <- r) F1 i = \big[op/idx]_(i <- r) F2 i.
+Proof. by move=> eqF; apply: eq_bigr => i _. Qed.
 
-Lemma eq_big_all:
-  forall [R:Type] [idx:R] [op: R->R->R] [I:eqType] [r:seq I] [P1:pred I] (P2:pred I) [F1:I->R] (F2:I->R),
-  {in r, P1 =1 P2} ->
-  {in r, forall i:I, P1 i -> F1 i = F2 i} ->
-  \big[op/idx]_(i <- r | P1 i)  F1 i = \big[op/idx]_(i <- r | P2 i)  F2 i.
+Lemma eq_big_all [R : Type] [idx : R] [op : R -> R -> R] [I : eqType]
+    [r : seq I] [P1 P2 : pred I] [F1 F2 : I -> R] :
+    {in r, P1 =1 P2} -> {in r, forall i, P1 i -> F1 i = F2 i} ->
+  \big[op/idx]_(i <- r | P1 i) F1 i = \big[op/idx]_(i <- r | P2 i) F2 i.
 Proof.
-  intros R idx op I r P1 P2 F1 F2 H1 H2.
-  transitivity (\big[op/idx]_(i <- r | (i \in r) && P1 i)  F1 i).
-  apply big_seq_cond.
-  transitivity ((\big[op/idx]_(i <- r | (i \in r) && P2 i)  F2 i)).
-  apply eq_big.
-  intro i.
-  case Hi: (i \in r) => //=.
-  by rewrite H1.
-  intros i H3.
-  apply H2.
-  apply andb_prop in H3.
-  destruct H3.
-  apply H.
-  apply andb_prop in H3.
-  destruct H3.
-  apply H0.
-  apply Logic.eq_sym.
-  apply big_seq_cond.
+move=> eqP12 eqF; rw big_seq_cond [RHS]big_seq_cond.
+apply: eq_big => i; first by apply: andb_id2l => /eqP12.
+by case/andP=> /eqF.
 Qed.
 
 Elpi Accumulate relations.db lp:{{
+  map_symbol {{:gref seq.map}}.
+
   step_by_context_aux ({{ \big[ lp:Op / lp:Idx ]_( i <- lp:L) lp:(F1 i) }} as X1)
                        {{ @bigop.body lp:B lp:A lp:Idx lp:L lp:{{fun N A x\ {{@BigBody lp:B lp:A lp:x lp:Op true lp:{{F2 x}}}}}}}}
                        %{{ \big[ lp:Op / lp:Idx ]_( i <- lp:L) lp:(F2 i) }}

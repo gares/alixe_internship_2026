@@ -1,72 +1,65 @@
-From Stdlib Require Import Arith.
-From Stdlib Require Import List.
+From Corelib Require Import ssreflect ListDef.
 From elpi Require Import elpi.
 
-Lemma f_equal_equal:
-  forall [A B:Type] [f1 f2: A->B] [x1 x2:A], f1 = f2 -> x1 = x2 -> f1 x1 = f2 x2.
+(* Copies of what is needed from Stdlib, to not depend on it. The sections     *)
+(* make In and fold_left convertible to the ones of Stdlib, so that the lemmas *)
+(* below also apply to those.                                                  *)
+Section In.
+Variable A : Type.
+
+Local Fixpoint In (x : A) (l : list A) : Prop :=
+  match l with nil => False | cons y l => y = x \/ In x l end.
+
+End In.
+Arguments In [A].
+
+Section FoldLeft.
+Variables (A B : Type) (f : A -> B -> A).
+
+Local Fixpoint fold_left (l : list B) (i : A) : A :=
+  match l with nil => i | cons x l => fold_left l (f i x) end.
+
+End FoldLeft.
+Arguments fold_left [A B].
+
+Local Lemma le_trans n m p : n <= m -> m <= p -> n <= p.
+Proof. by move=> le_nm; elim: p / => // p _; apply: le_S. Qed.
+
+Local Lemma lt_le_trans n m p : n < m -> m <= p -> n < p.
+Proof. exact: le_trans. Qed.
+
+Local Lemma le_lt_trans n m p : n <= m -> m < p -> n < p.
+Proof. by move=> /le_n_S; apply: le_trans. Qed.
+
+Local Lemma eq_le n m : n = m -> n <= m.
+Proof. by move=> ->. Qed.
+
+Local Lemma lt_le n m : n < m -> n <= m.
+Proof. by move=> lt_nm; apply/le_S_n/le_S. Qed.
+
+Lemma f_equal_equal [A B : Type] [f1 f2 : A -> B] [x1 x2 : A] :
+  f1 = f2 -> x1 = x2 -> f1 x1 = f2 x2.
+Proof. by move=> -> ->. Qed.
+
+Lemma f_equal_extensionality [A B : Type] [f1 f2 : A -> B] [x1 x2 : A] :
+  (forall x, f1 x = f2 x) -> x1 = x2 -> f1 x1 = f2 x2.
+Proof. by move=> eqf ->. Qed.
+
+Lemma fold_equal [A B : Type] [f g : A -> B -> A] [l1 l2 : list B] [i1 i2 : A] :
+    l1 = l2 -> i1 = i2 -> (forall x y, In y l1 -> f x y = g x y) ->
+  fold_left f l1 i1 = fold_left g l2 i2.
 Proof.
-  intros A B f1 f2 x1 x2 H1 H2.
-  exact (eq_trans (f_equal (fun f : A -> B => f x1) H1) (f_equal f2 H2)).
+move=> <- <-; elim: l1 i1 => //= y l1 IHl i1 eqfg.
+rw -eqfg; first by left.
+by apply: IHl => x z l1z; apply: eqfg; right.
 Qed.
 
-Lemma f_equal_extensionality:
-  forall [A B:Type] [f1 f2: A->B] [x1 x2:A],
-    (forall x:A, f1 x = f2 x) -> x1 = x2 -> f1 x1 = f2 x2.
+Lemma map_equal [A B : Type] [f g : A -> B] [l1 l2 : list A] :
+  l1 = l2 -> (forall x, In x l1 -> f x = g x) -> map f l1 = map g l2.
 Proof.
-  intros A B f1 f2 x1 x2 H1 H2.
-  rewrite H2.
-  apply H1.
-Qed.
-
-Lemma fold_equal:
-  forall [A B:Type] [f g:A->B->A] [l1 l2:list B] [i1 i2:A],
-    l1 = l2 -> i1 = i2 -> (forall [x:A] [y:B],  In y l1 -> f x y = g x y) -> fold_left f l1 i1 = fold_left g l2 i2.
-Proof.
-  intros A B f g l1 l2 i1 i2 H1 H2.
-  destruct H1.
-  destruct H2.
-  generalize i1.
-  induction l1.
-  simpl.
-  trivial.
-  intros i H.
-  simpl.
-  assert (H':f i a = g i a).
-  apply H.
-  simpl.
-  apply or_introl.
-  apply Corelib.Init.Logic.eq_refl.
-  destruct H'.
-  apply IHl1.
-  intros x y.
-  intro H''.
-  apply H.
-  simpl.
-  apply or_intror.
-  assumption.
-Qed.
-
-Lemma map_equal:
-  forall [A B:Type] [f g:A->B] [l1 l2:list A],
-    l1 = l2 -> (forall [x:A], In x l1 -> f x = g x) -> map f l1 = map g l2.
-Proof.
-  intros A B f g l1 l2 H H1.
-  destruct H.
-  induction l1.
-  simpl.
-  apply Corelib.Init.Logic.eq_refl.
-  simpl.
-  f_equal.
-  apply H1.
-  simpl.
-  apply or_introl.
-  reflexivity.
-  apply IHl1.
-  intros x H2.
-  apply H1.
-  simpl.
-  apply or_intror.
-  assumption.
+move=> <-; elim: l1 => //= x l1 IHl eqfg.
+congr cons; first by apply: eqfg; left.
+by apply: IHl => y l1y; apply: eqfg; right.
 Qed.
 
 Elpi Db relations.db lp:{{
@@ -117,6 +110,14 @@ Elpi Db relations.db lp:{{
   type pat int -> term -> pat.
   type in_pat int -> term -> pat.
 
+  % The constants convertible to map and fold_left under which context works.
+  % Other libraries can add their own.
+  pred map_symbol i:gref.
+  map_symbol {{:gref map}}.
+
+  pred fold_left_symbol i:gref.
+  fold_left_symbol {{:gref fold_left}}.
+
   pred step_by_context_aux i:term, o:term, i:list pat, i:pat, i:term, o:term, o:int.
 
   step_by_context_aux X1 X2 [in_pat 0 (fun _ _ F), Y1] (Y2) H P' I :-
@@ -141,7 +142,7 @@ Elpi Db relations.db lp:{{
     step_by_context_aux X1 X2 L Y2 H P I. 
 
   step_by_context_aux (app [global Map,_,_,fun N A F1,L1] as X1) (app [global Map,_,_,fun N A F2,L2]) Y1 Y2 T P' J :-
-    coq.locate "map" Map,
+    map_symbol Map,
     step_by_context_aux L1 L2 Y1 Y2 T PL IL,
     ( @pi-decl N A x\
       coq.string->name "H" H0,
@@ -155,7 +156,7 @@ Elpi Db relations.db lp:{{
     transform_proof J X1 {{map_equal lp:PL lp:{{fun N A x\ (fun H {{In lp:x lp:L}} h\ P x h)}}}} P'.
   
   step_by_context_aux (app [global Fold,_,_,(fun Nx A x\ fun Ny B y\ F1 x y),L1,I1] as X1) (app [global Fold,_,_,(fun Nx A x\ fun Ny B y\ F2 x y),L2,I2]) Y1 Y2 T P' J :-
-    coq.locate "fold_left" Fold,
+    fold_left_symbol Fold,
     step_by_context_aux L1 L2 Y1 Y2 T PL IL,
     step_by_context_aux I1 I2 Y1 Y2 T PI II,
     ( @pi-decl Nx A x\
@@ -311,12 +312,12 @@ Elpi Accumulate lp:{{
 }}.
 
 Elpi add_transitivity (eq_trans).
-Elpi add_transitivity (Nat.le_trans).
-Elpi add_transitivity (Nat.le_lt_trans).
-Elpi add_transitivity (Nat.lt_le_trans).
+Elpi add_transitivity (le_trans).
+Elpi add_transitivity (le_lt_trans).
+Elpi add_transitivity (lt_le_trans).
 
-Elpi add_inclusion (Nat.eq_le_incl).
-Elpi add_inclusion (Nat.lt_le_incl).
+Elpi add_inclusion (eq_le).
+Elpi add_inclusion (lt_le).
 
 Elpi Tactic step.
 Elpi Accumulate Db relations.db.

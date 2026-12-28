@@ -17,13 +17,13 @@ From Calc Require Import calc calc_bigop.
 Goal forall n,
   \sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = 3 * \sum_(0 <= i < n) (1 + i).
 Proof.
-  intro n.
-  context (i + 1) = (1 + i) by apply: addnC.
-  context (2 * (1 + i) + (1 + i)) = (3 * (1 + i)).
-    by rewrite -mulSnr.
-  step (_ = 3 * \sum_(0 <= i < n) (1 + i)).
-    by rewrite big_distrr.
-  done.
+move=> n.
+context (i + 1) = (1 + i) by apply: addnC.
+context (2 * (1 + i) + (1 + i)) = (3 * (1 + i)).
+  by rw -mulSnr.
+step (_ = 3 * \sum_(0 <= i < n) (1 + i)).
+  by rw big_distrr.
+by [].
 Qed.
 ```
 
@@ -39,8 +39,8 @@ Each directory has its own `_RocqProject`. Without MathComp, use
 
 ## Building
 
-You need Rocq 9.3 with Stdlib, Rocq-Elpi and MathComp (tested with Rocq 9.3.0,
-Stdlib 9.2.0, Rocq-Elpi 3.7.0 and MathComp 2.6.0). Then run:
+You need Rocq 9.3 with Rocq-Elpi and MathComp (tested with Rocq 9.3.0, Rocq-Elpi
+3.7.0 and MathComp 2.6.0). Stdlib is not needed. Then run:
 
 ```
 make
@@ -85,7 +85,7 @@ step (_ = \sum_(0 <= i < n) 3 * (i + 1)).
 ```
 
 `R` can be `=` if the goal is an equality, and `=`, `<=` or `<` if the goal is
-`<=` or `<`. These are the relations of Stdlib on `nat`: when MathComp is loaded
+`<=` or `<`. These are the standard relations of Rocq on `nat`: when MathComp is loaded
 write `(_ <= t)%coq_nat`. To register other relations, use
 `Elpi add_transitivity (lemma)` and `Elpi add_inclusion (lemma)`.
 
@@ -115,6 +115,19 @@ context [in X in (_ + X)] (i + 1) = (1 + i).
 
 context (i + 1) = (1 + i) by apply: addnC.
 (* 1: \sum_(0 <= i < n) (2 * (1 + i) + (1 + i)) = m *)
+```
+
+Besides `\big` operators, `context` works under Corelib's `map` (the one of
+Stdlib) and MathComp's `map`. It also works under `fold_left`, but since this
+project does not depend on Stdlib you first have to declare it:
+
+```coq
+From Stdlib Require Import List.
+From elpi Require Import elpi.
+From Calc Require Import calc.
+Elpi Accumulate relations.db lp:{{
+  fold_left_symbol {{:gref List.fold_left}}.
+}}.
 ```
 
 Known limitations:
