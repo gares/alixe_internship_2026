@@ -72,8 +72,8 @@ From Calc Extra Dependency "context_tactic.elpi" as context_tactic.
 Elpi Db relations.db lp:{{ accumulate "Calc/relations.db". }}.
 Elpi Accumulate relations.db File context.
 Elpi Accumulate relations.db lp:{{
-  map_symbol {{:gref map}}.
-  fold_left_symbol {{:gref fold_left}}.
+  map-symbol {{:gref map}}.
+  fold-left-symbol {{:gref fold_left}}.
 }}.
 
 Elpi Command add_transitivity.
@@ -84,13 +84,13 @@ Elpi Command add_inclusion.
 Elpi Accumulate Db relations.db.
 Elpi Accumulate File add_inclusion.
 
-Elpi add_transitivity (eq_trans).
-Elpi add_transitivity (le_trans).
-Elpi add_transitivity (le_lt_trans).
-Elpi add_transitivity (lt_le_trans).
+Elpi add_transitivity eq_trans.
+Elpi add_transitivity le_trans.
+Elpi add_transitivity le_lt_trans.
+Elpi add_transitivity lt_le_trans.
 
-Elpi add_inclusion (eq_le).
-Elpi add_inclusion (lt_le).
+Elpi add_inclusion eq_le.
+Elpi add_inclusion lt_le.
 
 Elpi Tactic step.
 Elpi Accumulate Db relations.db.

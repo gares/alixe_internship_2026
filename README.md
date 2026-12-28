@@ -114,7 +114,8 @@ step (_ = \sum_(0 <= i < n) 3 * (i + 1)).
 `R` can be `=` if the goal is an equality, and `=`, `<=` or `<` if the goal is
 `<=` or `<`. These are the standard relations of Rocq on `nat`: when MathComp is loaded
 write `(_ <= t)%coq_nat`. To register other relations, use
-`Elpi add_transitivity (lemma)` and `Elpi add_inclusion (lemma)`.
+`Elpi add_transitivity lemma` and `Elpi add_inclusion lemma`, where `lemma` is a
+name, possibly qualified.
 
 ### `context`
 
@@ -155,7 +156,7 @@ From Stdlib Require Import List.
 From elpi Require Import elpi.
 From Calc Require Import calc.
 Elpi Accumulate relations.db lp:{{
-  fold_left_symbol {{:gref List.fold_left}}.
+  fold-left-symbol {{:gref List.fold_left}}.
 }}.
 ```
 

@@ -15,7 +15,9 @@ compile T P C :-
   whd1 T T',
   compile T' P C.
 
-main [trm P] :-
+main [str Lemma] :- !,
+  coq.env.global {coq.locate Lemma} P,
   coq.typecheck P Ty ok,
   compile Ty P C,
   coq.elpi.accumulate _ "relations.db" (clause _ _ C).
+main _ :- coq.error "Usage: Elpi add_inclusion lemma-name".

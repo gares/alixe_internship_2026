@@ -10,6 +10,28 @@ Elpi Accumulate lp:{{
     coq.say F'.
 }}.
 
+(* Registering a relation, by the names of the lemmas *)
+Module Ge.
+Lemma trans a b c : ge a b -> ge b c -> ge a c.
+Proof. by move=> /leP leba /leP lecb; apply/leP/(leq_trans lecb). Qed.
+
+Lemma eq_ge a b : a = b -> ge a b.
+Proof. by move=> ->; apply/leP. Qed.
+End Ge.
+
+Elpi add_transitivity Ge.trans.
+Elpi add_inclusion Ge.eq_ge.
+Fail Elpi add_transitivity (Ge.trans).
+Fail Elpi add_transitivity no_such_lemma.
+
+Goal forall a b, ge (a + b + 1) b.
+Proof.
+move=> a b.
+step (ge _ (a + b)) by apply/leP; apply: leq_addr.
+context (a + b) = (b + a) by apply: addnC.
+by apply/leP; apply: leq_addr.
+Qed.
+
 Goal forall a b, (fun c => c * a * b) 3 = (fun c => a * c * b) 3.
 Proof.
 move=> a b.
@@ -57,7 +79,7 @@ End FoldLeft.
 Arguments fold_left [A B].
 
 Elpi Accumulate relations.db lp:{{
-  fold_left_symbol {{:gref fold_left}}.
+  fold-left-symbol {{:gref fold_left}}.
 }}.
 
 Goal forall l,

@@ -8,56 +8,56 @@ func eqtype? term.
 eqtype? T :- coq.elaborate-skeleton T {{ eqType }} _ ok.
 
 % map over an eqType
-step_by_context_aux (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
+step-by-context-aux (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
                     (app [global {{:gref seq.map}},A,B,fun Nx Tx F2,L2]) P' N :-
   eqtype? A,
-  step_by_context_aux L1 Pats New H L2 PL NL,
+  step-by-context-aux L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
     fresh-name `H` {{ lp:x \in lp:L1 }} Nh,
     @pi-decl Nh {{ lp:x \in lp:L1 }} h\
-      step_by_context_aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
+      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
   N is NL + NF,
-  transform_proof N X {{ eq_in_map_seq lp:PL lp:{{
+  transform-proof N X {{ eq_in_map_seq lp:PL lp:{{
     fun Nx Tx x\ fun Nh {{ lp:x \in lp:L1 }} h\ PF x h }} }} P'.
 
 % map over any type: as for the map of Corelib, which is convertible to it
-step_by_context_aux (app [global {{:gref seq.map}}|Args1]) Pats New H
+step-by-context-aux (app [global {{:gref seq.map}}|Args1]) Pats New H
                     (app [global {{:gref seq.map}}|Args2]) P N :-
-  step_by_context_aux (app [global {{:gref ListDef.map}}|Args1]) Pats New H
+  step-by-context-aux (app [global {{:gref ListDef.map}}|Args1]) Pats New H
                       (app [global {{:gref ListDef.map}}|Args2]) P N.
 
 % foldl over an eqType
-step_by_context_aux (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
+step-by-context-aux (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
                     (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
   eqtype? A,
-  step_by_context_aux I1 Pats New H I2 PI NI,
-  step_by_context_aux L1 Pats New H L2 PL NL,
+  step-by-context-aux I1 Pats New H I2 PI NI,
+  step-by-context-aux L1 Pats New H L2 PL NL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
     instantiate-replacement Nz z Pats New (Pats1 z) (New1 z),
     instantiate-replacement Nx x (Pats1 z) (New1 z) (Pats2 z x) (New2 z x),
     fresh-name `H` {{ lp:x \in lp:L1 }} Nh,
     @pi-decl Nh {{ lp:x \in lp:L1 }} h\
-      step_by_context_aux (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x h) NF),
+      step-by-context-aux (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x h) NF),
   N is NI + NL + NF,
-  transform_proof N X {{ eq_in_foldl lp:PI lp:PL lp:{{
+  transform-proof N X {{ eq_in_foldl lp:PI lp:PL lp:{{
     fun Nz Tz z\ fun Nx Tx x\ fun Nh {{ lp:x \in lp:L1 }} h\ PF z x h }} }} P'.
 
 % foldl over any type
-step_by_context_aux (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
+step-by-context-aux (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
                     (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
-  step_by_context_aux I1 Pats New H I2 PI NI,
-  step_by_context_aux L1 Pats New H L2 PL NL,
+  step-by-context-aux I1 Pats New H I2 PI NI,
+  step-by-context-aux L1 Pats New H L2 PL NL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
     instantiate-replacement Nz z Pats New (Pats1 z) (New1 z),
     instantiate-replacement Nx x (Pats1 z) (New1 z) (Pats2 z x) (New2 z x),
-    step_by_context_aux (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x) NF),
+    step-by-context-aux (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x) NF),
   N is NI + NL + NF,
-  transform_proof N X {{ eq_foldl lp:PI lp:PL lp:{{
+  transform-proof N X {{ eq_foldl lp:PI lp:PL lp:{{
     fun Nz Tz z\ fun Nx Tx x\ PF z x }} }} P'.
 
 % \big[Op/Idx]_(x <- L) F x
-step_by_context_aux
+step-by-context-aux
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:A lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
@@ -67,12 +67,12 @@ step_by_context_aux
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
     fresh-name `H` {{ lp:x \in lp:L }} Nh,
     @pi-decl Nh {{ lp:x \in lp:L }} h\
-      step_by_context_aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) N),
-  transform_proof N X {{ eq_big_seq lp:{{ fun Nx Tx F2 }} lp:{{
+      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) N),
+  transform-proof N X {{ eq_big_seq lp:{{ fun Nx Tx F2 }} lp:{{
       fun Nx Tx x\ fun Nh {{ lp:x \in lp:L }} h\ PF x h }} }} P'.
 
 % \big[Op/Idx]_(x <- L | C x) F x
-step_by_context_aux
+step-by-context-aux
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:A lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
@@ -82,37 +82,37 @@ step_by_context_aux
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
     fresh-name `H` {{ lp:x \in lp:L }} Nh,
     @pi-decl Nh {{ lp:x \in lp:L }} h\
-      step_by_context_aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x h) NC,
+      step-by-context-aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x h) NC,
       fresh-name `H` (C1 x) Nc,
       @pi-decl Nc (C1 x) c\
-        step_by_context_aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h c) NF),
+        step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h c) NF),
   N is NC + NF,
-  transform_proof N X {{ eq_big_all lp:{{ fun Nx Tx x\ fun Nh {{ lp:x \in lp:L }} h\ PC x h }} lp:{{
+  transform-proof N X {{ eq_big_all lp:{{ fun Nx Tx x\ fun Nh {{ lp:x \in lp:L }} h\ PC x h }} lp:{{
       fun Nx Tx x\ fun Nh {{ lp:x \in lp:L }} h\ fun Nc (C1 x) c\ PF x h c }} }} P'.
 
 % \big[Op/Idx]_(x <- L) F x over any type
-step_by_context_aux
+step-by-context-aux
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:A lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:A lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    step_by_context_aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x) N),
-  transform_proof N X {{ eq_bigr_no_pred lp:{{ fun Nx Tx PF }} }} P'.
+    step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x) N),
+  transform-proof N X {{ eq_bigr_no_pred lp:{{ fun Nx Tx PF }} }} P'.
 
 % \big[Op/Idx]_(x <- L | C x) F x over any type
-step_by_context_aux
+step-by-context-aux
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:A lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:A lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    step_by_context_aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x) NC,
+    step-by-context-aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x) NC,
     fresh-name `H` (C1 x) Nc,
     @pi-decl Nc (C1 x) c\
-      step_by_context_aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x c) NF),
+      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x c) NF),
   N is NC + NF,
-  transform_proof N X {{ eq_big lp:{{ fun Nx Tx C2 }} lp:{{ fun Nx Tx F2 }}
+  transform-proof N X {{ eq_big lp:{{ fun Nx Tx C2 }} lp:{{ fun Nx Tx F2 }}
     lp:{{ fun Nx Tx PC }} lp:{{ fun Nx Tx x\ fun Nc (C1 x) c\ PF x c }} }} P'.
