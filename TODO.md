@@ -43,11 +43,11 @@
       replace is elsewhere. For example `context: (a + b) = (b + a)` fails on
       `(if c then 1 else 0) + (a + b)` and on `f (fun x => x) + (a + b)`. Leave such
       sub-terms unchanged.
-14. [ ] `context:`: the names before the `:` (item 11) can be intro patterns, as in
-      `context Hrange [Hp ->]: (a) = (b)`. Declare them as `simple_intropattern(p)`
-      and run `move=> p`: tried with Rocq 9.3, it works. These are the patterns of
-      Rocq: `/eqP`, `{}H` and `//` are syntax errors, unless the ssreflect plugin is
-      changed (item 22).
+14. [x] `context:`: the names before the `:` (item 11) can be intro patterns, as in
+      `context Hrange [Hp ->]: (a) = (b)`. They are declared as
+      `simple_intropattern_list(ps)` and run by `intros ps`, since `move=>` does not
+      accept a list. These are the patterns of Rocq: `/eqP`, `{}H` and `//` are
+      syntax errors, unless the ssreflect plugin is changed (item 22).
 15. [ ] `step:`: when the last goal follows directly from the step, do not leave it
       to the user (see the comment in `calc/step.elpi`).
 

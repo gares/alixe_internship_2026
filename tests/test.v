@@ -259,6 +259,32 @@ context _ odd_i: (i.-1.+1) = i by rw prednK // odd_gt0.
 by [].
 Qed.
 
+(* Intro patterns in place of the names *)
+Goal forall n, \sum_(0 <= i < n | (0 < i) && odd i) i.-1.+1 =
+               \sum_(0 <= i < n | (0 < i) && odd i) i.
+Proof.
+move=> n.
+context _ [i_gt0 _]%(elimT andP): (i.-1.+1) = i by apply: prednK.
+by [].
+Qed.
+
+Goal forall l k, \sum_(i <- l | i == k) (k + i) = \sum_(i <- l | i == k) (k + k).
+Proof.
+move=> l k.
+context ? ->%(elimT eqP): (k + i) = (k + k) by [].
+by [].
+Qed.
+
+Goal forall l (f : nat -> nat) k, (forall i, i \in l -> f i = k /\ 0 < i) ->
+  [seq f i | i <- l] = [seq k | i <- l].
+Proof.
+move=> l f k fE.
+context [-> i_gt0]%fE: (f i) = k.
+  Check i_gt0 : is_true (0 < i).
+  by [].
+by [].
+Qed.
+
 (* Only the filter gives an hypothesis *)
 Goal forall (T : Type) (f : T -> nat) l,
   \sum_(x <- l | 0 < f x) (f x).-1.+1 = \sum_(x <- l | 0 < f x) f x.

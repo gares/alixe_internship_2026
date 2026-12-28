@@ -178,6 +178,15 @@ context range_i odd_i: (i.-1.+1) = i.
 context _ odd_i: (i.-1.+1) = i by rw prednK // odd_gt0.
 ```
 
+In place of a name one can use an intro pattern of Rocq, such as `[H1 H2]`, `->` or
+`?`, possibly followed by a lemma to apply first, as in `H%lemma`. The patterns of
+ssreflect are not supported: for the view `/andP` write `%(elimT andP)`. For
+example, if the filter is `(0 < i) && odd i`:
+
+```coq
+context _ [i_gt0 _]%(elimT andP): (i.-1.+1) = i by apply: prednK.
+```
+
 Under nested operators the names are for the innermost range and filter. The
 hypotheses without a name are called `H`, `H0`, ...
 
