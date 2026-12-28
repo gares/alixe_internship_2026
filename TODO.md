@@ -17,7 +17,7 @@
 6. [x] Remove `calc:` and use the `have` of ssreflect instead, in the README and in
       the tests: `calc:` is only `assert`, while `have` needs no parentheses and
       accepts `by tac` and all the intro patterns.
-7. [ ] `by tac` is not the `by` of ssreflect: `by []` is a syntax error, and
+7. [x] `by tac` is not the `by` of ssreflect: `by []` is a syntax error, and
       `by rw addnC` fails with "No applicable tactic" because `tac` has to close the
       goal by itself (`by apply: addnC` works).
 8. [ ] `context:`: in `[in X in C]`, let `X` be a term containing the one to
@@ -53,8 +53,8 @@
 
 ## Rocq 9.4
 
-16. [ ] Replace the `context:` notations by the ones in the comment at the end of
-      `calc/calc.v`, which need fewer parentheses. They have not been tried on 9.4
+16. [ ] Use `uconstr60` in the `context:` notations, as explained in the comment at the
+      end of `calc/calc.v`: fewer parentheses are needed. It has not been tried on 9.4
       since the colon was added.
 17. [ ] Add Rocq 9.4 to the CI.
 

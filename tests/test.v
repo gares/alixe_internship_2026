@@ -32,6 +32,21 @@ context: (a + b) = (b + a) by apply: addnC.
 by apply/leP; apply: leq_addr.
 Qed.
 
+(* by is the one of ssreflect *)
+Goal forall a b, a + b + (a + 1) = b + a + a.+1.
+Proof.
+move=> a b.
+context: (a + b) = (b + a) by rw addnC.
+context: (a + 1) = (1 + a) by rw addnC.
+context: [in (_ + _)] (1 + a) = (a.+1) by [].
+step: (_ = b + a + (1 + a)) by [].
+step: (_ = b + a + (a + 1)) by rw [1 + a]addnC.
+Fail step: (_ = b) by [].
+Fail step: (_ = b) by rw addnC.
+Fail context: a = b by [].
+by rw addn1.
+Qed.
+
 Goal forall a b, (fun c => c * a * b) 3 = (fun c => a * c * b) 3.
 Proof.
 move=> a b.

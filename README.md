@@ -107,8 +107,9 @@ All the examples below start from this goal:
 \sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = m
 ```
 
-Side goals come first and the main goal comes last. With `by tac`, `tac` must
-solve the side goals, and only the main goal is left.
+Side goals come first and the main goal comes last. With `by tac`, which can also be
+`by []`, the side goals are solved by the `by` of ssreflect, and only the main goal
+is left.
 
 ### `step:`
 
@@ -155,7 +156,7 @@ context: [in X in (_ + X)] (i + 1) = (1 + i).
 (* 1: i + 1 = 1 + i
    2: \sum_(0 <= i < n) (2 * (i + 1) + (1 + i)) = m *)
 
-context: (i + 1) = (1 + i) by apply: addnC.
+context: (i + 1) = (1 + i) by rw addnC.
 (* 1: \sum_(0 <= i < n) (2 * (1 + i) + (1 + i)) = m *)
 ```
 
@@ -204,9 +205,9 @@ makes this possible:
 context: a + b = c + d.
 ```
 
-The new notations are in a comment at the end of [`calc/calc.v`](calc/calc.v). They do
-not work with Rocq 9.3. When moving to 9.4, use them to replace the current
-`context:` notations; existing scripts keep working.
+To enable it, replace `uconstr(a)` and `uconstr(b)` by `uconstr60(a)` and
+`uconstr60(b)` in the notations at the end of [`calc.v`](calc/calc.v). This does not
+work with Rocq 9.3. Existing scripts keep working.
 
-They use level 60, the first one below `=` (level 70) in Rocq's grammar. Terms at
+This is level 60, the first one below `=` (level 70) in Rocq's grammar. Terms at
 level 70 or more, such as `x <= y`, still need parentheses.
