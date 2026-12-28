@@ -39,7 +39,7 @@
 
 12. [x] `context:`: `[in X in C] [in q]` and `[in X in C] [in Y in D]` are parsed but
       always fail with `cannot find ..`. Make them work, or remove them.
-13. [ ] `context:`: one sub-term it cannot traverse makes it fail, even if the term to
+13. [x] `context:`: one sub-term it cannot traverse makes it fail, even if the term to
       replace is elsewhere. For example `context: (a + b) = (b + a)` fails on
       `(if c then 1 else 0) + (a + b)` and on `f (fun x => x) + (a + b)`. Leave such
       sub-terms unchanged.

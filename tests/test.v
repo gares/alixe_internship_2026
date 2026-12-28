@@ -328,6 +328,25 @@ context: [in X in (_ + X)] (acc * i) = (i * acc).
 by [].
 Qed.
 
+(* The sub-terms that cannot be traversed are left unchanged *)
+Goal forall a b (c : bool) (f : (nat -> nat) -> nat),
+  (if c then a + b else 0) + (a + b) + f (fun x => x + (a + b)) =
+  (if c then a + b else 0) + (b + a) + f (fun x => x + (a + b)).
+Proof.
+move=> a b c f.
+context: (a + b) = (b + a) by rw addnC.
+by [].
+Qed.
+
+Goal forall a b n,
+  \sum_(i < n) (if i < 3 then a + b else 0) * (a + b) =
+  \sum_(i < n) (if i < 3 then a + b else 0) * (b + a).
+Proof.
+move=> a b n.
+context: (a + b) = (b + a) by rw addnC.
+by [].
+Qed.
+
 (* Under an application whose first arguments, two or more, do not change *)
 Goal forall a b (f : nat -> nat), map f [:: a + b] = map f [:: b + a].
 Proof.

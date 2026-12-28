@@ -33,6 +33,10 @@ symb in-pat : int -> term -> pat. % [in X in t], X is abstracted as well
 % are replaced, each one justified by the hole H
 pred step-by-context-aux term, list pat, pat, term -> term, term, int.
 
+% When it holds step-by-context-aux fails with an error message if a term to
+% replace is in a sub-term it cannot traverse, which is otherwise left unchanged
+pred explain.
+
 % [under-operator X1 Pats New H X2 P N] same as step-by-context-aux, but X1 is
 % an operator with a function as argument, such as map or \sum. To support an
 % operator add a rule to this predicate: it is tried before the generic rules.

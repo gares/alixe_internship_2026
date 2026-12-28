@@ -200,6 +200,9 @@ Known limitations:
 
 - Terms and patterns need parentheses, unless they are atomic
   (see [Rocq 9.4](#rocq-94-fewer-parentheses)).
+- `context:` does not replace inside `if`, `match` and `let`, nor in a function
+  given to an operator without a lemma: these sub-terms are left unchanged. It
+  fails if there is nothing else to replace.
 - Importing `Calc` disables the Ltac expression `context X [t]`, which becomes a
   syntax error, because of the names in `context X: ..`. The pattern
   `context X [p]` of `match goal` still works. Tactics that need the expression

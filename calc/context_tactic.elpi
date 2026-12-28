@@ -43,7 +43,8 @@ step-by-context G Pats New P' :-
   sides G X1 _, !,
   std.once (step-by-context-aux X1 Pats New _ X2 P N),
   if (N = 0)
-     (coq.ltac.fail _ "context: cannot find"
+     (explain ==> std.ignore-failure! (step-by-context-aux X1 Pats New _ _ _ _),
+      coq.ltac.fail _ "context: cannot find"
        {pats->string Pats} "in" {coq.term->string X1})
      (std.once (use-equation G X1 X2 P P')).
 step-by-context G _ _ _ :-

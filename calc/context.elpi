@@ -39,9 +39,10 @@ step-by-context-aux (app [fun Nx Tx F1,X1|L1] as X) Pats New H
   N is NF + NX,
   transform-proof N X {{ f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P'.
 
-step-by-context-aux (app [F1|L1] as X) _ _ _ _ _ _ :-
+step-by-context-aux (app [F1|L1] as X) Pats New _ _ _ _ :-
+  explain,
   not (F1 = fun _ _ _),
-  std.exists L1 (x\ x = fun _ _ _),
+  std.exists L1 (x\ x = fun _ _ _, replaceable x Pats New),
   coq.ltac.fail _ "context: no lemma to go under the binder of"
     {coq.term->string F1} "in" {coq.term->string X}.
 
@@ -54,8 +55,31 @@ step-by-context-aux X _ _ _ X {{ refl_equal lp:X }} 0 :- name X.
 step-by-context-aux (global _ as C) _ _ _ C {{ @refl_equal Type lp:C }} 0 :-
   coq.typecheck-ty C _ ok.
 step-by-context-aux (global _ as C) _ _ _ C {{ refl_equal lp:C }} 0.
-step-by-context-aux X _ _ _ _ _ _ :-
+step-by-context-aux X Pats New _ _ _ _ :-
+  explain,
+  std.exists {sub-terms X} (x\ replaceable x Pats New),
   coq.ltac.fail _ "context: cannot replace inside" {coq.term->string X}.
+% All other terms are left unchanged
+step-by-context-aux X _ _ _ X {{ refl_equal lp:X }} 0.
+
+% [replaceable X Pats New] X contains a term to replace, also below fun
+pred replaceable term, list pat, pat.
+replaceable (fun Nx Tx F) Pats New :- !,
+  @pi-decl Nx Tx x\ sigma Pats' New'\
+    instantiate-replacement Nx x Pats New Pats' New',
+    replaceable (F x) Pats' New'.
+replaceable X Pats New :-
+  step-by-context-aux X Pats New _ _ _ N, !,
+  N > 0.
+
+% [sub-terms X L] L are the sub-terms of X, that is not an application
+func sub-terms term -> list term.
+sub-terms (fun _ _ _ as X) [X] :- !.
+sub-terms (match T _ Bs) [T|Bs] :- !.
+sub-terms (let Nx Tx B F) [B, fun Nx Tx F] :- !.
+sub-terms (prod Nx Tx F) [Tx, fun Nx Tx F] :- !.
+sub-terms (fix Nx _ Tx F) [fun Nx Tx F] :- !.
+sub-terms _ [].
 
 % [app-rewrite F1 L1 Pats New H F2 L2 P N] as step-by-context-aux on F1
 % applied to L1, but the arguments L1 and L2 are in reverse order

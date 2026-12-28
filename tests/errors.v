@@ -49,6 +49,23 @@ fails "context: no lemma to go under the binder of f in
   f (muln^~ (a + b))" (context: (a + b) = (b + a)).
 Abort.
 
+(* Other terms that cannot be traversed, if they contain the one to replace *)
+Goal forall a b (c : bool), (if c then a + b else 0) + 1 = 1.
+Proof.
+move=> a b c.
+fails "context: cannot replace inside if c then a + b else 0"
+  (context: (a + b) = (b + a)).
+fails "context: cannot find (b + a) in (if c then a + b else 0) + 1"
+  (context: (b + a) = (a + b)).
+Abort.
+
+Goal forall a b, (let x := a + b in x + 3) = 1.
+Proof.
+move=> a b.
+fails "context: cannot replace inside let x := a + b in x + 3"
+  (context: (a + b) = (b + a)).
+Abort.
+
 (* The lemma exists, but there is nothing to replace *)
 Goal forall a b n, \sum_(i < n) (i + a) = b.
 Proof.
