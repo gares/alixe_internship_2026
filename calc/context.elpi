@@ -3,13 +3,13 @@
 accumulate "Calc/context_lib".
 
 % In C the position of X is marked, since the elaboration gives new holes
-step-by-context-aux X1 [in-pat 0 (fun Nx _ C), Old] New H X2 P' N :-
+step-by-context-aux X1 [in-pat 0 (fun Nx _ C)|Pats] New H X2 P' N :-
   coq.typecheck X1 Ty ok,
   coq.elaborate-skeleton (C {{ context_position _ }}) Ty C' ok,
   (pi x\ (pi A T\ copy {{ @context_position lp:A lp:T }} x :- !) ==> copy C' (F x)),
   X1 = F T1,
   not (var T1),
-  step-by-context-aux T1 [Old] New H T2 P N,
+  step-by-context-aux T1 Pats New H T2 P N,
   N > 0,
   X2 = F T2,
   coq.typecheck T1 Tx ok,

@@ -37,7 +37,7 @@
 
 ## Tactics
 
-12. [ ] `context:`: `[in X in C] [in q]` and `[in X in C] [in Y in D]` are parsed but
+12. [x] `context:`: `[in X in C] [in q]` and `[in X in C] [in Y in D]` are parsed but
       always fail with `cannot find ..`. Make them work, or remove them.
 13. [ ] `context:`: one sub-term it cannot traverse makes it fail, even if the term to
       replace is elsewhere. For example `context: (a + b) = (b + a)` fails on

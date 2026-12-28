@@ -151,6 +151,8 @@ In this table `eq` stands for `(i + 1) = (1 + i)`. Every form can be followed by
 | `context: [in p] eq` | inside the sub-terms matching `p` | `context: [in (2 * (i + 1))] eq` | `2 * (1 + i) + (i + 1)` |
 | `context: [in p] [in q] eq` | inside `q`, itself inside `p` | `context: [in (_ + _)] [in (2 * _)] eq` | `2 * (1 + i) + (i + 1)` |
 | `context: [in X in C] eq` | inside the sub-term at the position of `X` in `C` | `context: [in X in (_ + X)] eq` | `2 * (i + 1) + (1 + i)` |
+| `context: [in X in C] [in q] eq` | inside `q`, itself inside `X` | `context: [in X in (X + _)] [in (2 * _)] eq` | `2 * (1 + i) + (i + 1)` |
+| `context: [in X in C] [in Y in D] eq` | inside `Y`, where `D` is inside `X` | `context: [in X in (X + _)] [in Y in (2 * Y)] eq` | `2 * (1 + i) + (i + 1)` |
 
 For example:
 
@@ -202,8 +204,6 @@ Known limitations:
   syntax error, because of the names in `context X: ..`. The pattern
   `context X [p]` of `match goal` still works. Tactics that need the expression
   have to be defined before the import.
-- `[in X in C] [in q]` and `[in X in C] [in Y in D]` are accepted by the parser
-  but currently always fail with `cannot find ..`.
 
 ## Rocq 9.4: fewer parentheses
 

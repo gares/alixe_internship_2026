@@ -120,6 +120,30 @@ context: [in X in (_ + X)] (a + b) = (b + a) by rw addnC.
 by [].
 Qed.
 
+(* Patterns after [in X in C] are looked for inside X *)
+Goal forall a b, a + b + (a + b + 2 * (a + b)) = a + b + (a + b + 2 * (b + a)).
+Proof.
+move=> a b.
+context: [in X in (_ + X)] [in (2 * _)] (a + b) = (b + a) by rw addnC.
+by [].
+Qed.
+
+Goal forall a b, a + b + (a + b + 2 * (a + b)) = a + b + (b + a + 2 * (a + b)).
+Proof.
+move=> a b.
+context: [in X in (_ + X)] [in Y in (Y + _)] (a + b) = (b + a) by rw addnC.
+by [].
+Qed.
+
+Goal forall a n, \sum_(i < n) (i + a + 2 * (i + a) * (i + a)) =
+                 \sum_(i < n) (i + a + 2 * (a + i) * (i + a)).
+Proof.
+move=> a n.
+context: [in X in (_ + X)] [in Y in (_ * Y * _)] (nat_of_ord i + a) = (a + i).
+  by rw addnC.
+by [].
+Qed.
+
 (* and the terms to replace can be many *)
 Goal forall a n,
   \sum_(i < n) ((i + a) + (i + a) * (2 + (i + a))) =
