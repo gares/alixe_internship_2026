@@ -147,7 +147,7 @@ In this table `eq` stands for `(i + 1) = (1 + i)`. Every form can be followed by
 | `context: eq` | everywhere | `context: eq` | `2 * (1 + i) + (1 + i)` |
 | `context: [in p] eq` | inside the sub-terms matching `p` | `context: [in (2 * (i + 1))] eq` | `2 * (1 + i) + (i + 1)` |
 | `context: [in p] [in q] eq` | inside `q`, itself inside `p` | `context: [in (_ + _)] [in (2 * _)] eq` | `2 * (1 + i) + (i + 1)` |
-| `context: [in X in C] eq` | at the position of `X` in `C` | `context: [in X in (_ + X)] eq` | `2 * (i + 1) + (1 + i)` |
+| `context: [in X in C] eq` | inside the sub-term at the position of `X` in `C` | `context: [in X in (_ + X)] eq` | `2 * (i + 1) + (1 + i)` |
 
 For example:
 
@@ -179,8 +179,6 @@ Known limitations:
 
 - Terms and patterns need parentheses, unless they are atomic
   (see [Rocq 9.4](#rocq-94-fewer-parentheses)).
-- In `[in X in C]`, `X` must be exactly the term to replace, not a larger term
-  containing it.
 - Under a `\sum`, a pattern `[in p]` containing `_` can fail with the anomaly
   `Not_found` if `p` is not the whole summand. Here `[in (2 * _)]` does. Either
   write the pattern without `_`, or first select the summand, as in

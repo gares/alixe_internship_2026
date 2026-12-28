@@ -20,7 +20,7 @@
 7. [x] `by tac` is not the `by` of ssreflect: `by []` is a syntax error, and
       `by rw addnC` fails with "No applicable tactic" because `tac` has to close the
       goal by itself (`by apply: addnC` works).
-8. [ ] `context:`: in `[in X in C]`, let `X` be a term containing the one to
+8. [x] `context:`: in `[in X in C]`, let `X` be a term containing the one to
       replace, not only exactly that term.
 9. [ ] `context:`: patterns `[in p]` containing `_` can fail under a `\sum` with
       the anomaly `Not_found`, for example `[in (2 * _)]`.

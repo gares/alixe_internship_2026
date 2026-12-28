@@ -59,6 +59,14 @@ fails "context: cannot find (i + b) in \sum_(i < n) (i + a)"
   (context: (i + b) = (b + i)).
 Abort.
 
+(* The pattern has no X *)
+Goal forall a b, a + b = 1.
+Proof.
+move=> a b.
+fails "context: cannot find (a) inside X in (a + b) in a + b"
+  (context: [in X in (a + b)] a = b).
+Abort.
+
 (* Wrong goals *)
 Goal forall a b (R : nat -> nat -> Prop), R a b.
 Proof.

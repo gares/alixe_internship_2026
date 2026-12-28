@@ -71,6 +71,24 @@ context: [in X in (_ + X)] (a + b) = (b + a).
 by [].
 Qed.
 
+(* X can be larger than the term to replace *)
+Goal forall a b, (a + b) + 2 * (a + b) = (a + b) + 2 * (b + a).
+Proof.
+move=> a b.
+context: [in X in (_ + X)] (a + b) = (b + a) by rw addnC.
+by [].
+Qed.
+
+(* and the terms to replace can be many *)
+Goal forall a n,
+  \sum_(i < n) ((i + a) + (i + a) * (2 + (i + a))) =
+  \sum_(i < n) ((i + a) + (a + i) * (2 + (a + i))).
+Proof.
+move=> a n.
+context: [in X in (_ + X)] (nat_of_ord i + a) = (a + i) by rw addnC.
+by [].
+Qed.
+
 Goal forall l,
   [seq [seq i + j + 0 | j <- [:: 0]] | i <- l] = [seq [:: i] | i <- l].
 Proof.

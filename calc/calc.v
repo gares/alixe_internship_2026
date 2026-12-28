@@ -62,6 +62,9 @@ congr cons; first by apply: eqfg; left.
 by apply: IHl => y l1y; apply: eqfg; right.
 Qed.
 
+(* Marks the position of X in the pattern [in X in C], see context.elpi *)
+Definition context_position [A : Type] (x : A) := x.
+
 (* The code is in the .elpi files *)
 From Calc Extra Dependency "add_transitivity.elpi" as add_transitivity.
 From Calc Extra Dependency "add_inclusion.elpi" as add_inclusion.
