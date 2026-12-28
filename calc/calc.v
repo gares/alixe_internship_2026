@@ -103,8 +103,8 @@ Elpi Tactic context.
 Elpi Accumulate Db relations.db.
 Elpi Accumulate File context_tactic.
 
-Tactic Notation "step" uconstr(te) := elpi step ltac_term:(te).
-Tactic Notation "step" uconstr(te) "by" tactic(ta) :=
+Tactic Notation "step" ":" uconstr(te) := elpi step ltac_term:(te).
+Tactic Notation "step" ":" uconstr(te) "by" tactic(ta) :=
   elpi step ltac_term:(te); [solve[ta]|idtac..].
 Tactic Notation "calc" ":" uconstr(te) "as" ident(s) :=
   assert(s:te).
@@ -112,68 +112,68 @@ Tactic Notation "calc" ":" uconstr(te) :=
   let H := fresh "H" in
   assert(H:te).
 
-Tactic Notation (at level 0) "context" uconstr(t1) "=" uconstr(t2) :=
+Tactic Notation (at level 0) "context" ":" uconstr(t1) "=" uconstr(t2) :=
   elpi context ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-  Tactic Notation (at level 0) "context" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
   elpi context ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
 
-Tactic Notation (at level 0) "context" "[" "in" uconstr(l) "]" uconstr(t1) "=" uconstr(t2):=
+Tactic Notation (at level 0) "context" ":" "[" "in" uconstr(l) "]" uconstr(t1) "=" uconstr(t2):=
   elpi context ltac_open_term:(l) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" uconstr(l) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" "[" "in" uconstr(l) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
   elpi context ltac_open_term:(l) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x) "in" uconstr(tx) "]" uconstr(t1) "=" uconstr(t2) :=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x) "in" uconstr(tx) "]" uconstr(t1) "=" uconstr(t2) :=
   elpi context ltac_string:(x) ltac_open_term:(tx) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x) "in" uconstr(tx) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta) :=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x) "in" uconstr(tx) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta) :=
   elpi context ltac_string:(x) ltac_open_term:(tx) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
 
-Tactic Notation (at level 0) "context" "[" "in" uconstr(l1) "]" "[" "in" uconstr(l2) "]" uconstr(t1) "=" uconstr(t2):=
+Tactic Notation (at level 0) "context" ":" "[" "in" uconstr(l1) "]" "[" "in" uconstr(l2) "]" uconstr(t1) "=" uconstr(t2):=
   elpi context ltac_open_term:(l1) ltac_open_term:(l2) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" uconstr(l1) "]" "[" "in" uconstr(l2) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" "[" "in" uconstr(l1) "]" "[" "in" uconstr(l2) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
   elpi context ltac_open_term:(l1) ltac_open_term:(l2) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x) "in" uconstr(tx) "]" "[" "in" uconstr(l) "]" uconstr(t1) "=" uconstr(t2):=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x) "in" uconstr(tx) "]" "[" "in" uconstr(l) "]" uconstr(t1) "=" uconstr(t2):=
   elpi context ltac_string:(x) ltac_open_term:(tx) ltac_open_term:(l) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x) "in" uconstr(tx) "]" "[" "in" uconstr(l) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x) "in" uconstr(tx) "]" "[" "in" uconstr(l) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
   elpi context ltac_string:(x) ltac_open_term:(tx) ltac_open_term:(l) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x1) "in" uconstr(tx1) "]" "[" "in" ident(x2) "in" uconstr(tx2) "]" uconstr(t1) "=" uconstr(t2):=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x1) "in" uconstr(tx1) "]" "[" "in" ident(x2) "in" uconstr(tx2) "]" uconstr(t1) "=" uconstr(t2):=
   elpi context ltac_string:(x1) ltac_open_term:(tx1) ltac_string:(x2) ltac_open_term:(tx2) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x1) "in" uconstr(tx1) "]" "[" "in" ident(x2) "in" uconstr(tx2) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x1) "in" uconstr(tx1) "]" "[" "in" ident(x2) "in" uconstr(tx2) "]" uconstr(t1) "=" uconstr(t2) "by" tactic(ta):=
   elpi context ltac_string:(x1) ltac_open_term:(tx1) ltac_string:(x2) ltac_open_term:(tx2) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
 
-(* TODO Rocq 9.4: replace the "context" notations above by the ones below.
+(* TODO Rocq 9.4: replace the "context:" notations above by the ones below.
 
    Since Rocq 9.4 (https://github.com/rocq-prover/rocq/pull/22329) uconstr can
    be followed by a precedence level. With them one can write
-     context a + b = c + d.
-   while today parentheses are needed: context (a + b) = (c + d).
+     context: a + b = c + d.
+   while today parentheses are needed: context: (a + b) = (c + d).
 
    "=" is at level 70 and the next level in the grammar of Rocq is 60, hence
    uconstr60. MathComp adds a level 69, but this file does not depend on it, and
    uconstr69 raises an anomaly when no notation at level 69 is loaded.
 
-Tactic Notation (at level 0) "context" uconstr60(t1) "=" uconstr60(t2) :=
+Tactic Notation (at level 0) "context" ":" uconstr60(t1) "=" uconstr60(t2) :=
   elpi context ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
   elpi context ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
 
-Tactic Notation (at level 0) "context" "[" "in" uconstr(l) "]" uconstr60(t1) "=" uconstr60(t2):=
+Tactic Notation (at level 0) "context" ":" "[" "in" uconstr(l) "]" uconstr60(t1) "=" uconstr60(t2):=
   elpi context ltac_open_term:(l) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" uconstr(l) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" "[" "in" uconstr(l) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
   elpi context ltac_open_term:(l) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x) "in" uconstr(tx) "]" uconstr60(t1) "=" uconstr60(t2) :=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x) "in" uconstr(tx) "]" uconstr60(t1) "=" uconstr60(t2) :=
   elpi context ltac_string:(x) ltac_open_term:(tx) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x) "in" uconstr(tx) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta) :=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x) "in" uconstr(tx) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta) :=
   elpi context ltac_string:(x) ltac_open_term:(tx) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
 
-Tactic Notation (at level 0) "context" "[" "in" uconstr(l1) "]" "[" "in" uconstr(l2) "]" uconstr60(t1) "=" uconstr60(t2):=
+Tactic Notation (at level 0) "context" ":" "[" "in" uconstr(l1) "]" "[" "in" uconstr(l2) "]" uconstr60(t1) "=" uconstr60(t2):=
   elpi context ltac_open_term:(l1) ltac_open_term:(l2) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" uconstr(l1) "]" "[" "in" uconstr(l2) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" "[" "in" uconstr(l1) "]" "[" "in" uconstr(l2) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
   elpi context ltac_open_term:(l1) ltac_open_term:(l2) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x) "in" uconstr(tx) "]" "[" "in" uconstr(l) "]" uconstr60(t1) "=" uconstr60(t2):=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x) "in" uconstr(tx) "]" "[" "in" uconstr(l) "]" uconstr60(t1) "=" uconstr60(t2):=
   elpi context ltac_string:(x) ltac_open_term:(tx) ltac_open_term:(l) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x) "in" uconstr(tx) "]" "[" "in" uconstr(l) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x) "in" uconstr(tx) "]" "[" "in" uconstr(l) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
   elpi context ltac_string:(x) ltac_open_term:(tx) ltac_open_term:(l) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x1) "in" uconstr(tx1) "]" "[" "in" ident(x2) "in" uconstr(tx2) "]" uconstr60(t1) "=" uconstr60(t2):=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x1) "in" uconstr(tx1) "]" "[" "in" ident(x2) "in" uconstr(tx2) "]" uconstr60(t1) "=" uconstr60(t2):=
   elpi context ltac_string:(x1) ltac_open_term:(tx1) ltac_string:(x2) ltac_open_term:(tx2) ltac_open_term:(t1) ltac_open_term:(t2); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" "[" "in" ident(x1) "in" uconstr(tx1) "]" "[" "in" ident(x2) "in" uconstr(tx2) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
+Tactic Notation (at level 0) "context" ":" "[" "in" ident(x1) "in" uconstr(tx1) "]" "[" "in" ident(x2) "in" uconstr(tx2) "]" uconstr60(t1) "=" uconstr60(t2) "by" tactic(ta):=
   elpi context ltac_string:(x1) ltac_open_term:(tx1) ltac_string:(x2) ltac_open_term:(tx2) ltac_open_term:(t1) ltac_open_term:(t2); [solve[ta]..|idtac].
 *)

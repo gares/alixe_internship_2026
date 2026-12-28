@@ -27,15 +27,15 @@ Fail Elpi add_transitivity no_such_lemma.
 Goal forall a b, ge (a + b + 1) b.
 Proof.
 move=> a b.
-step (ge _ (a + b)) by apply/leP; apply: leq_addr.
-context (a + b) = (b + a) by apply: addnC.
+step: (ge _ (a + b)) by apply/leP; apply: leq_addr.
+context: (a + b) = (b + a) by apply: addnC.
 by apply/leP; apply: leq_addr.
 Qed.
 
 Goal forall a b, (fun c => c * a * b) 3 = (fun c => a * c * b) 3.
 Proof.
 move=> a b.
-context (c * a) = (a * c).
+context: (c * a) = (a * c).
   by rw mulnC.
 by [].
 Qed.
@@ -43,7 +43,7 @@ Qed.
 Goal forall a b, (a + b) + 2 * (a + b) = (a + b) + 2 * (b + a).
 Proof.
 move=> a b.
-context [in (2 * _)] (a + b) = (b + a).
+context: [in (2 * _)] (a + b) = (b + a).
   by rw addnC.
 by [].
 Qed.
@@ -51,7 +51,7 @@ Qed.
 Goal forall a b, (a + b) + (a + b) = (a + b) + (b + a).
 Proof.
 move=> a b.
-context [in X in (_ + X)] (a + b) = (b + a).
+context: [in X in (_ + X)] (a + b) = (b + a).
   by rw addnC.
 by [].
 Qed.
@@ -60,10 +60,10 @@ Goal forall l,
   [seq [seq i + j + 0 | j <- [:: 0]] | i <- l] = [seq [:: i] | i <- l].
 Proof.
 move=> l.
-context (i + j + 0) = (i + j).
+context: (i + j + 0) = (i + j).
   by rw addn0.
 rw /=.
-context (i + 0) = i.
+context: (i + 0) = i.
   by rw addn0.
 by [].
 Qed.
@@ -87,7 +87,7 @@ Goal forall l,
   fold_left (fun acc i => (acc * i) + (i * acc)) l 0.
 Proof.
 move=> l.
-context [in X in ((acc * i) + X)] (acc * i) = (i * acc).
+context: [in X in ((acc * i) + X)] (acc * i) = (i * acc).
   by rw mulnC.
 by [].
 Qed.
@@ -96,7 +96,7 @@ Qed.
 Goal forall l, all (leq 1) l -> [seq i - 1 + 1 | i <- l] = l.
 Proof.
 move=> l /allP l_gt0.
-context (i - 1 + 1) = i.
+context: (i - 1 + 1) = i.
   by apply: subnK; apply: l_gt0.
 exact: map_id.
 Qed.
@@ -105,7 +105,7 @@ Goal forall l, all (leq 1) l ->
   foldl (fun acc i => acc + (i - 1 + 1)) 0 l = foldl addn 0 l.
 Proof.
 move=> l /allP l_gt0.
-context (i - 1 + 1) = i.
+context: (i - 1 + 1) = i.
   by apply: subnK; apply: l_gt0.
 by [].
 Qed.
@@ -115,7 +115,7 @@ Goal forall (T : Type) (f : T -> nat) l,
   [seq f x + 0 | x <- l] = [seq f x | x <- l].
 Proof.
 move=> T f l.
-context (f x + 0) = (f x).
+context: (f x + 0) = (f x).
   by rw addn0.
 by [].
 Qed.
@@ -124,7 +124,7 @@ Goal forall (T : Type) (f : T -> nat) l,
   foldl (fun acc x => acc + (f x + 0)) 0 l = foldl (fun acc x => acc + f x) 0 l.
 Proof.
 move=> T f l.
-context (f x + 0) = (f x).
+context: (f x + 0) = (f x).
   by rw addn0.
 by [].
 Qed.
@@ -135,7 +135,7 @@ Goal forall a b l,
   foldl (fun acc i => acc * (b + a) + i) (b + a) (b + a :: l).
 Proof.
 move=> a b l.
-context (a + b) = (b + a) by apply: addnC.
+context: (a + b) = (b + a) by apply: addnC.
 by [].
 Qed.
 
@@ -144,7 +144,7 @@ Goal forall l,
   foldl (fun acc i => acc * i + i * acc) 0 l.
 Proof.
 move=> l.
-context [in X in (_ + X)] (acc * i) = (i * acc).
+context: [in X in (_ + X)] (acc * i) = (i * acc).
   by rw mulnC.
 by [].
 Qed.
@@ -153,14 +153,14 @@ Qed.
 Goal forall a b (f : nat -> nat), map f [:: a + b] = map f [:: b + a].
 Proof.
 move=> a b f.
-context (a + b) = (b + a) by apply: addnC.
+context: (a + b) = (b + a) by apply: addnC.
 by [].
 Qed.
 
 Goal forall a b l, foldl addn (a + b) l = foldl addn (b + a) l.
 Proof.
 move=> a b l.
-context (a + b) = (b + a) by apply: addnC.
+context: (a + b) = (b + a) by apply: addnC.
 by [].
 Qed.
 
@@ -168,7 +168,7 @@ Goal forall a b c d (f : nat -> nat -> nat -> nat -> nat),
   f c d (a + b) c = f c d (b + a) c.
 Proof.
 move=> a b c d f.
-context (a + b) = (b + a) by apply: addnC.
+context: (a + b) = (b + a) by apply: addnC.
 by [].
 Qed.
 
@@ -176,21 +176,21 @@ Goal
   \sum_(0 <= k < 5) (\prod_(0 <= j < 7) ((k + j) + (k + j))) =
   \sum_(0 <= k < 5) (\prod_(0 <= j < 7) ((k + j) + (j + k))).
 Proof.
-context [in X in ((k + j) + X)] (k + j) = (j + k).
+context: [in X in ((k + j) + X)] (k + j) = (j + k).
   by rw addnC.
 by [].
 Qed.
 
 Goal \sum_(0 <= i < 6 | (i + 2) == 6) i = 3 ^ 2.
 Proof.
-context i = (i + 0).
+context: i = (i + 0).
 1,2: by rw addn0.
 Abort.
 
 Lemma gauss_ex_p2 n : \sum_(i < n.+1) (n - i) + \sum_(i < n.+1) i = n.+1 * n.
 Proof.
 rw -big_split /=.
-context (n - i + i) = n.
+context: (n - i + i) = n.
   by rw subnK // -ltnS.
 by rw sum_nat_const card_ord.
 Qed.
@@ -200,13 +200,13 @@ Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
 Proof.
 calc: (\sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i)) as sum_rev.
   by rw big_nat_rev.
-step (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
+step: (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
   by rw mul2n addnn.
-step (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
+step: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
   by rw -sum_rev.
-step (_ = \sum_(0 <= i < n.+1) (n - i + i)).
+step: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
   by rw big_split.
-context (n - i + i) = n.
+context: (n - i + i) = n.
   by apply: subnK; move: H; rw mem_index_iota.
 by rw sum_nat_const_nat subn0.
 Qed.
@@ -217,57 +217,57 @@ Proof.
 move=> a b a0.
 calc: (b * a = b * 0).
   by rw a0.
-step (_ = b * 0).
+step: (_ = b * 0).
   by [].
 by rw muln0.
 Qed.
 
 Lemma test3 a b c d : (a + b) * (c + d) = (a * c + a * d + b * c + b * d).
 Proof.
-step ((a + b) * _ = (a + b) * c + (a + b) * d).
+step: ((a + b) * _ = (a + b) * c + (a + b) * d).
   by rw mulnDr.
-context ((a + b) * c) = (a * c + b * c).
+context: ((a + b) * c) = (a * c + b * c).
   by rw mulnDl.
-context ((a + b) * d) = (a * d + b * d).
+context: ((a + b) * d) = (a * d + b * d).
   by rw mulnDl.
-step (_ = a * c + b * c + a * d + b * d).
+step: (_ = a * c + b * c + a * d + b * d).
   by rw addnA.
-context (a * c + b * c + a * d) = (a * c + (b * c + a * d)).
+context: (a * c + b * c + a * d) = (a * c + (b * c + a * d)).
   by rw addnA.
-context (b * c + a * d) = (a * d + b * c).
+context: (b * c + a * d) = (a * d + b * c).
   by rw addnC.
-context (a * c + (a * d + b * c)) = (a * c + a * d + b * c).
+context: (a * c + (a * d + b * c)) = (a * c + a * d + b * c).
   by rw addnA.
 by [].
 Qed.
 
 Lemma rem_id a b : (a + b) ^ 2 = a ^ 2 + b ^ 2 + 2 * (a * b).
 Proof.
-step (_ = (a + b) * (a + b)).
+step: (_ = (a + b) * (a + b)).
   by rw mulnn.
-step (_ = (a + b) * a + (a + b) * b).
+step: (_ = (a + b) * a + (a + b) * b).
   by rw mulnDr.
-context ((a + b) * a) = (a * a + b * a).
+context: ((a + b) * a) = (a * a + b * a).
   by rw mulnDl.
-context ((a + b) * b) = (a * b + b * b).
+context: ((a + b) * b) = (a * b + b * b).
   by rw mulnDl.
-step (_ = a * a + b * a + a * b + b * b).
+step: (_ = a * a + b * a + a * b + b * b).
   by rw addnA.
-context (a * a) = (a ^ 2).
+context: (a * a) = (a ^ 2).
   by rw mulnn.
-context (b * a) = (a * b).
+context: (b * a) = (a * b).
   by rw mulnC.
-context (a ^ 2 + a * b + a * b) = (a ^ 2 + (a * b + a * b)).
+context: (a ^ 2 + a * b + a * b) = (a ^ 2 + (a * b + a * b)).
   by rw addnA.
-context (a * b + a * b) = (2 * (a * b)).
+context: (a * b + a * b) = (2 * (a * b)).
   by rw addnn mul2n.
-context (b * b) = (b ^ 2).
+context: (b * b) = (b ^ 2).
   by rw mulnn.
-step (_ = a ^ 2 + (2 * (a * b) + b ^ 2)).
+step: (_ = a ^ 2 + (2 * (a * b) + b ^ 2)).
   by rw addnA.
-context (2 * (a * b) + b ^ 2) = (b ^ 2 + 2 * (a * b)).
+context: (2 * (a * b) + b ^ 2) = (b ^ 2 + 2 * (a * b)).
   by rw addnC.
-step (_ = a ^ 2 + b ^ 2 + 2 * (a * b)).
+step: (_ = a ^ 2 + b ^ 2 + 2 * (a * b)).
   by rw addnA.
 by [].
 Qed.
@@ -275,55 +275,55 @@ Qed.
 Lemma test4 a b c :
   ((2 * (a * b + b * c + c * a)) <= ((a + b + c) ^ 2))%coq_nat.
 Proof.
-step (_ = 2 * (a * b) + 2 * (b * c) + 2 * (c * a)).
-  step (_ = 2 * (a * b + b * c) + 2 * (c * a)).
+step: (_ = 2 * (a * b) + 2 * (b * c) + 2 * (c * a)).
+  step: (_ = 2 * (a * b + b * c) + 2 * (c * a)).
     exact: mulnDr.
   by rw mulnDr.
-step (_ <= a ^ 2 + b ^ 2 + c ^ 2
+step: (_ <= a ^ 2 + b ^ 2 + c ^ 2
            + 2 * (a * b) + 2 * (b * c) + 2 * (c * a))%coq_nat.
-  step (_ <= 2 * (a * b) + 2 * (b * c) + 2 * (c * a)
+  step: (_ <= 2 * (a * b) + 2 * (b * c) + 2 * (c * a)
              + (a ^ 2 + b ^ 2 + c ^ 2))%coq_nat.
     exact/leP/leq_addr.
-  step (_ = a ^ 2 + b ^ 2 + c ^ 2
+  step: (_ = a ^ 2 + b ^ 2 + c ^ 2
             + (2 * (a * b) + 2 * (b * c) + 2 * (c * a))).
     exact: addnC.
-  context (2 * (a * b) + 2 * (b * c) + 2 * (c * a))
+  context: (2 * (a * b) + 2 * (b * c) + 2 * (c * a))
         = (2 * (a * b) + (2 * (b * c) + 2 * (c * a))).
     by rw addnA.
-  step (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b)
+  step: (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b)
             + (2 * (b * c) + 2 * (c * a))).
     by rw addnA.
-  step (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b) + 2 * (b * c) + 2 * (c * a)).
+  step: (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b) + 2 * (b * c) + 2 * (c * a)).
     by rw addnA.
   by [].
-step (_ = (a + b + c) ^ 2).
+step: (_ = (a + b + c) ^ 2).
   apply: esym.
-  step ((a + b + c) ^ 2 = (a + b) ^ 2 + c ^ 2 + 2 * ((a + b) * c)).
+  step: ((a + b + c) ^ 2 = (a + b) ^ 2 + c ^ 2 + 2 * ((a + b) * c)).
     exact: rem_id.
-  context ((a + b) ^ 2) = (a ^ 2 + b ^ 2 + 2 * (a * b)).
+  context: ((a + b) ^ 2) = (a ^ 2 + b ^ 2 + 2 * (a * b)).
     exact: rem_id.
-  context ((a + b) * c) = (a * c + b * c).
+  context: ((a + b) * c) = (a * c + b * c).
     by rw mulnDl.
-  context (2 * (a * c + b * c)) = (2 * (a * c) + 2 * (b * c)).
+  context: (2 * (a * c + b * c)) = (2 * (a * c) + 2 * (b * c)).
     by rw mulnDr.
-  step (_ = a ^ 2 + b ^ 2 + 2 * (a * b) + c ^ 2 + 2 * (a * c) + 2 * (b * c)).
+  step: (_ = a ^ 2 + b ^ 2 + 2 * (a * b) + c ^ 2 + 2 * (a * c) + 2 * (b * c)).
     by rw addnA.
-  context (a ^ 2 + b ^ 2 + 2 * (a * b) + c ^ 2)
+  context: (a ^ 2 + b ^ 2 + 2 * (a * b) + c ^ 2)
         = (a ^ 2 + b ^ 2 + (2 * (a * b) + c ^ 2)).
     by rw addnA.
-  context (2 * (a * b) + c ^ 2) = (c ^ 2 + 2 * (a * b)).
+  context: (2 * (a * b) + c ^ 2) = (c ^ 2 + 2 * (a * b)).
     by rw addnC.
-  context (a ^ 2 + b ^ 2 + (c ^ 2 + 2 * (a * b)))
+  context: (a ^ 2 + b ^ 2 + (c ^ 2 + 2 * (a * b)))
         = (a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b)).
     by rw addnA.
-  step (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b)
+  step: (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b)
             + (2 * (a * c) + 2 * (b * c))).
     by rw addnA.
-  context (2 * (a * c) + 2 * (b * c)) = (2 * (b * c) + 2 * (a * c)).
+  context: (2 * (a * c) + 2 * (b * c)) = (2 * (b * c) + 2 * (a * c)).
     by rw addnC.
-  step (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b) + 2 * (b * c) + 2 * (a * c)).
+  step: (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b) + 2 * (b * c) + 2 * (a * c)).
     by rw addnA.
-  context (a * c) = (c * a).
+  context: (a * c) = (c * a).
     by rw mulnC.
   by [].
 by [].
