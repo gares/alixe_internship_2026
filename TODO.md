@@ -14,7 +14,7 @@
 4. [x] Do not import `all_ssreflect`, deprecated since MathComp 2.5.0.
 5. [x] `rocq makefile` warns that omitting `--rocq-package` is deprecated: look at
       the new installation scheme.
-6. [ ] Remove `calc:` and use the `have` of ssreflect instead, in the README and in
+6. [x] Remove `calc:` and use the `have` of ssreflect instead, in the README and in
       the tests: `calc:` is only `assert`, while `have` needs no parentheses and
       accepts `by tac` and all the intro patterns.
 7. [ ] `by tac` is not the `by` of ssreflect: `by []` is a syntax error, and

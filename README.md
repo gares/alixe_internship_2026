@@ -5,9 +5,9 @@ Tactics to write proofs as chains of (in)equalities, implemented in
 
 - `step:` makes one step of a chain, by transitivity.
 - `context:` replaces a sub-term, also under binders such as `\sum`.
-- `calc:` states an intermediate fact.
 
-For example:
+They work well with the `have` of ssreflect, which states an intermediate fact. For
+example:
 
 ```coq
 From elpi Require Import elpi.
@@ -16,7 +16,7 @@ From Calc Require Import calc calc_bigop.
 
 Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
 Proof.
-calc: (\sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i)) as sum_rev.
+have sum_rev: \sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i).
   by rw big_nat_rev.
 step: (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
   by rw mul2n addnn.
@@ -186,22 +186,6 @@ Known limitations:
   `[in (_ + _)] [in (2 * _)]`.
 - `[in X in C] [in q]` and `[in X in C] [in Y in D]` are accepted by the parser
   but currently always fail with `cannot find ..`.
-
-### `calc:`
-
-| Form | Effect |
-| --- | --- |
-| `calc: (P) as H` | asks to prove `P`, then continues with `H : P` |
-| `calc: (P)` | same, with an automatically chosen name |
-
-```coq
-calc: (0 <= n) as Hn.
-(* 1: 0 <= n
-   2: the initial goal, with Hn : 0 <= n *)
-```
-
-The [example at the top](#calculational-proofs-in-rocq) states an intermediate
-fact this way, and uses it in one step of the chain.
 
 ## Rocq 9.4: fewer parentheses
 
