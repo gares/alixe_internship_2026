@@ -35,6 +35,12 @@ step-by-context-aux (app [fun Nx Tx F1,X1|L1] as X) Pats New H
   N is NF + NX,
   transform-proof N X {{ f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P'.
 
+step-by-context-aux (app [F1|L1] as X) _ _ _ _ _ _ :-
+  not (F1 = fun _ _ _),
+  std.exists L1 (x\ x = fun _ _ _),
+  coq.ltac.fail _ "context: no lemma to go under the binder of"
+    {coq.term->string F1} "in" {coq.term->string X}.
+
 step-by-context-aux (app [F1|L1] as X1) Pats New H (app [F2|L2]) P' N :-
   app-rewrite F1 {std.rev L1} Pats New H F2 L2R P N,
   std.rev L2R L2,

@@ -3,3 +3,4 @@
 -Q . CalcTests
 
 test.v
+errors.v

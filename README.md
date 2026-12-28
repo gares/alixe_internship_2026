@@ -50,7 +50,8 @@ Qed.
   (opam package `rocq-calc-mathcomp`)
   - [`calc_bigop.v`](calc_mathcomp/calc_bigop.v): the lemmas
   - [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi): the rules for `context:`
-- `tests/`: examples ([`test.v`](tests/test.v))
+- `tests/`: examples ([`test.v`](tests/test.v)) and error messages
+  ([`errors.v`](tests/errors.v))
 
 Each directory has its own `_RocqProject`. Without MathComp, use
 `From Calc Require Import calc.`

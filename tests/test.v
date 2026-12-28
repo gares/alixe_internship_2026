@@ -23,8 +23,6 @@ Elpi add_transitivity Ge.trans.
 Elpi add_inclusion Ge.eq_ge.
 Fail Elpi add_transitivity (Ge.trans).
 Fail Elpi add_transitivity no_such_lemma.
-Fail Elpi add_transitivity addnC.
-Fail Elpi add_inclusion addnC.
 
 Goal forall a b, ge (a + b + 1) b.
 Proof.

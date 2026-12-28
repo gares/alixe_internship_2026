@@ -6,7 +6,7 @@
       "Unable to fullfill the rewrite".
 2. [x] `Elpi add_transitivity leq_trans` fails without a specific error message: say
       why a lemma is not accepted, also in `add_inclusion`.
-3. [ ] `context:`: add tests that check the error message when the lemma to go
+3. [x] `context:`: add tests that check the error message when the lemma to go
       under a binder is not available, for example under Stdlib's `fold_left` when
       it is not declared with `fold-left-symbol`. Today the message is the generic
       "Unable to fullfill the rewrite": it should name the operator without a
