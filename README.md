@@ -73,9 +73,13 @@ which reads the `elpi.toml` next to them. It needs two more opam packages:
 opam install elpi-lsp rocq-elpi-lsp-shim
 ```
 
-To edit `calc_mathcomp/calc_bigop.elpi`, `rocq-calc` has to be installed too: the
-file uses `relations.db.elpi` from the installed package, so install `rocq-calc`
-again after changing it.
+`calc_mathcomp/calc_bigop.elpi` uses a file of `rocq-calc`. To let `elpi-lsp` find
+it in `calc/`, without installing `rocq-calc`, run this at the root of the
+repository and start your editor from the same shell:
+
+```
+export OCAMLPATH=$PWD:$OCAMLPATH
+```
 
 `elpi-lsp -debug file.elpi` prints what an editor would show for one file. Once
 the packages are installed, `elpi -check-package rocq-calc` (or

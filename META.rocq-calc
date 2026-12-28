@@ -1,0 +1,4 @@
+# Lets elpi-lsp find the sources of rocq-calc, when OCAMLPATH contains this
+# directory. The META file that gets installed is made by calc/Makefile.coq.local
+description = "The Elpi files of the Rocq library rocq-calc"
+directory = "calc"
