@@ -7,6 +7,7 @@ use = ["+rocq-elpi"]
 [warnings]
 flex-clause = "off"
 
-# the logical path of _RocqProject (-Q . Calc)
+# the logical path of _RocqProject (-Q . Calc). Once installed the files are in
+# rocq.d: a missing directory is ignored.
 [paths]
-"Calc" = "+/."
+"Calc" = ["+/.", "+/rocq.d"]

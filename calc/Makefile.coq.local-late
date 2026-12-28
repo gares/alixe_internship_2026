@@ -1,0 +1,5 @@
+# Included at the end of Makefile.coq. The .elpi files are installed with the .vo
+# files, for Rocq, elpi-lsp and elpi -check-package; elpi.toml is needed by the
+# last two.
+FILESTOINSTALL += $(wildcard *.elpi)
+FINDLIBFILESTOINSTALL += elpi.toml

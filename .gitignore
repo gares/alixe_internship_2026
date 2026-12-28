@@ -10,3 +10,6 @@ Makefile.coq
 Makefile.coq.conf
 .Makefile.coq.d
 Makefile.local
+/calc/META*
+/calc_mathcomp/META*
+.filestoinstall

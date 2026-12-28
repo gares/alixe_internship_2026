@@ -12,7 +12,7 @@
       "Unable to fullfill the rewrite": it should name the operator without a
       lemma.
 4. [x] Do not import `all_ssreflect`, deprecated since MathComp 2.5.0.
-5. [ ] `rocq makefile` warns that omitting `--rocq-package` is deprecated: look at
+5. [x] `rocq makefile` warns that omitting `--rocq-package` is deprecated: look at
       the new installation scheme.
 6. [ ] Remove `calc:` and use the `have` of ssreflect instead, in the README and in
       the tests: `calc:` is only `assert`, while `have` needs no parentheses and

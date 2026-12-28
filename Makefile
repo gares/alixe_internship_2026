@@ -27,8 +27,19 @@ endif
 $(DIRS:%=build-%): build-%: %/Makefile.coq
 	+@$(RUN) $(MAKE) -C $* -f Makefile.coq
 
-$(DIRS:%=%/Makefile.coq): %/Makefile.coq: %/_RocqProject
-	cd $* && $(RUN) rocq makefile -f _RocqProject -o Makefile.coq
+# The packages are installed as findlib packages, and also in user-contrib, where
+# they are found without passing -package to rocq (--legacy-support). A package can
+# only have one -Q: calc_mathcomp/Makefile.coq.local adds the one for ../calc.
+calc/Makefile.coq: FLAGS = --rocq-package rocq-calc --legacy-support \
+  --description "Tactics to write calculational proofs in Rocq"
+calc_mathcomp/Makefile.coq: FLAGS = --rocq-package rocq-calc-mathcomp \
+  --legacy-support -package rocq-calc \
+  --description "Calculational proofs in Rocq: support for MathComp"
+tests/Makefile.coq: FLAGS = -Q ../calc Calc -Q ../calc_mathcomp Calc \
+  --no-rocq-package-warning
+
+$(DIRS:%=%/Makefile.coq): %/Makefile.coq: %/_RocqProject Makefile
+	cd $* && $(RUN) rocq makefile $(FLAGS) $$(grep -v '\.\./' _RocqProject) -o Makefile.coq
 
 install: install-calc install-calc_mathcomp
 
