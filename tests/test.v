@@ -181,6 +181,14 @@ context: [in X in ((k + j) + X)] (k + j) = (j + k).
 by [].
 Qed.
 
+(* The index is an ordinal, and only a part of the summand is replaced *)
+Goal forall a n, \sum_(i < n) (i + a) * 2 = \sum_(i < n) (a + i) * 2.
+Proof.
+move=> a n.
+context: (nat_of_ord i + a) = (a + i) by apply: addnC.
+by [].
+Qed.
+
 Goal \sum_(0 <= i < 6 | (i + 2) == 6) i = 3 ^ 2.
 Proof.
 context: i = (i + 0).

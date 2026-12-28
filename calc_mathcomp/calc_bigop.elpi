@@ -8,8 +8,8 @@ func eqtype? term.
 eqtype? T :- coq.elaborate-skeleton T {{ eqType }} _ ok.
 
 % map over an eqType
-step-by-context-aux (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
-                    (app [global {{:gref seq.map}},A,B,fun Nx Tx F2,L2]) P' N :-
+under-operator (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
+               (app [global {{:gref seq.map}},A,B,fun Nx Tx F2,L2]) P' N :-
   eqtype? A,
   step-by-context-aux L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
@@ -22,14 +22,14 @@ step-by-context-aux (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pa
     fun Nx Tx x\ fun Nh {{ lp:x \in lp:L1 }} h\ PF x h }} }} P'.
 
 % map over any type: as for the map of Corelib, which is convertible to it
-step-by-context-aux (app [global {{:gref seq.map}}|Args1]) Pats New H
-                    (app [global {{:gref seq.map}}|Args2]) P N :-
+under-operator (app [global {{:gref seq.map}}|Args1]) Pats New H
+               (app [global {{:gref seq.map}}|Args2]) P N :-
   step-by-context-aux (app [global {{:gref ListDef.map}}|Args1]) Pats New H
                       (app [global {{:gref ListDef.map}}|Args2]) P N.
 
 % foldl over an eqType
-step-by-context-aux (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
-                    (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
+under-operator (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
+               (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
   eqtype? A,
   step-by-context-aux I1 Pats New H I2 PI NI,
   step-by-context-aux L1 Pats New H L2 PL NL,
@@ -44,8 +44,8 @@ step-by-context-aux (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ 
     fun Nz Tz z\ fun Nx Tx x\ fun Nh {{ lp:x \in lp:L1 }} h\ PF z x h }} }} P'.
 
 % foldl over any type
-step-by-context-aux (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
-                    (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
+under-operator (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
+               (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
   step-by-context-aux I1 Pats New H I2 PI NI,
   step-by-context-aux L1 Pats New H L2 PL NL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
@@ -56,12 +56,15 @@ step-by-context-aux (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ 
   transform-proof N X {{ eq_foldl lp:PI lp:PL lp:{{
     fun Nz Tz z\ fun Nx Tx x\ PF z x }} }} P'.
 
+% The type A of the elements can be written in a different way in the body: for
+% \sum_(i < n) they are Finite.sort .. and 'I_n. Hence Tx, and not A, below.
+
 % \big[Op/Idx]_(x <- L) F x
-step-by-context-aux
+under-operator
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:A lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
+         {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:A lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
+         {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
   eqtype? A,
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
@@ -72,11 +75,11 @@ step-by-context-aux
       fun Nx Tx x\ fun Nh {{ lp:x \in lp:L }} h\ PF x h }} }} P'.
 
 % \big[Op/Idx]_(x <- L | C x) F x
-step-by-context-aux
+under-operator
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:A lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
+         {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:A lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
+         {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
   eqtype? A,
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
@@ -91,22 +94,22 @@ step-by-context-aux
       fun Nx Tx x\ fun Nh {{ lp:x \in lp:L }} h\ fun Nc (C1 x) c\ PF x h c }} }} P'.
 
 % \big[Op/Idx]_(x <- L) F x over any type
-step-by-context-aux
+under-operator
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:A lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
+         {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:A lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
+         {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
     step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x) N),
   transform-proof N X {{ eq_bigr_no_pred lp:{{ fun Nx Tx PF }} }} P'.
 
 % \big[Op/Idx]_(x <- L | C x) F x over any type
-step-by-context-aux
+under-operator
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:A lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
+         {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:A lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
+         {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
     step-by-context-aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x) NC,

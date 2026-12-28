@@ -45,6 +45,7 @@ Qed.
     `context:`
   - [`context_lib.elpi`](calc/context_lib.elpi): what is needed to write such
     rules
+  - [`errors.elpi`](calc/errors.elpi): used by the error messages
 - `calc_mathcomp/`: support for MathComp's `\big` operators, `map` and `foldl`
   (opam package `rocq-calc-mathcomp`)
   - [`calc_bigop.v`](calc_mathcomp/calc_bigop.v): the lemmas
@@ -183,7 +184,7 @@ Known limitations:
   write the pattern without `_`, or first select the summand, as in
   `[in (_ + _)] [in (2 * _)]`.
 - `[in X in C] [in q]` and `[in X in C] [in Y in D]` are accepted by the parser
-  but currently always fail with `Pattern not found`.
+  but currently always fail with `cannot find ..`.
 
 ### `calc:`
 

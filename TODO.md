@@ -2,7 +2,7 @@
 
 ## First, in this order
 
-1. [ ] Error messages: fix the typo "fullfill", and say what went wrong rather than
+1. [x] Error messages: fix the typo "fullfill", and say what went wrong rather than
       "Unable to fullfill the rewrite".
 2. [ ] `Elpi add_transitivity leq_trans` fails without a specific error message: say
       why a lemma is not accepted, also in `add_inclusion`.
@@ -38,7 +38,7 @@
 ## Tactics
 
 12. [ ] `context:`: `[in X in C] [in q]` and `[in X in C] [in Y in D]` are parsed but
-      always fail with `Pattern not found`. Make them work, or remove them.
+      always fail with `cannot find ..`. Make them work, or remove them.
 13. [ ] `context:`: one sub-term it cannot traverse makes it fail, even if the term to
       replace is elsewhere. For example `context: (a + b) = (b + a)` fails on
       `(if c then 1 else 0) + (a + b)` and on `f (fun x => x) + (a + b)`. Leave such

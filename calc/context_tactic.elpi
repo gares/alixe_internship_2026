@@ -2,6 +2,7 @@
 % with [in ..], the term to replace and the new one.
 
 accumulate "Calc/context_lib".
+accumulate "Calc/errors".
 
 func parse-list list argument -> list pat.
 parse-list [] [].
@@ -37,24 +38,56 @@ preserve-bound-variables T T' :-
 
 % [step-by-context G Pats New P] P : G has a hole for the goal where the
 % subterms of the left hand side selected by Pats are replaced by New
-pred step-by-context term, list pat, pat -> term.
+func step-by-context term, list pat, pat -> term.
 step-by-context (app L as G) Pats New P' :-
-  std.rev L [_,X1|_],
-  step-by-context-aux X1 Pats New _ X2 P N,
+  std.rev L [_,X1|_], !,
+  std.once (step-by-context-aux X1 Pats New _ X2 P N),
   if (N = 0)
-     (coq.ltac.fail _ "Pattern not found")
-     (if (trans G {{ lp:X1 = lp:X2 }} _ TF)
-         (P' = {{ lp:TF lp:P _ }})
-         (incl {{ lp:X1 = lp:X2 }} I IF,
-          trans G I _ TF,
-          P' = {{ lp:TF (lp:IF lp:P) _ }})).
+     (coq.ltac.fail _ "context: cannot find"
+       {pats->string Pats} "in" {coq.term->string X1})
+     (std.once (use-equation G X1 X2 P P')).
+step-by-context G _ _ _ :-
+  coq.ltac.fail _ "context: the goal is not a relation:" {coq.term->string G}.
+
+% [use-equation G X1 X2 P P'] P' : G uses P : X1 = X2
+pred use-equation term, term, term, term -> term.
+use-equation G X1 X2 P {{ lp:TF lp:P _ }} :-
+  trans G {{ lp:X1 = lp:X2 }} _ TF.
+use-equation G X1 X2 P {{ lp:TF (lp:IF lp:P) _ }} :-
+  incl {{ lp:X1 = lp:X2 }} I IF,
+  trans G I _ TF.
+use-equation G _ _ _ _ :-
+  coq.ltac.fail _ "context: cannot replace in the left hand side of"
+    {coq.term->string G} "(see Elpi add_transitivity and Elpi add_inclusion)".
+
+% [pats->string Pats S] S describes the patterns, the last one being the term to
+% replace
+func pats->string list pat -> string.
+pats->string [P] S :- !, pat->string P S.
+pats->string [P|PS] S :-
+  S is {pats->string PS} ^ " inside " ^ {pat->string P}.
+
+func pat->string pat -> string.
+pat->string (pat N T) S :- S is "(" ^ {body->string N T} ^ ")".
+pat->string (in-pat N (fun Nx _ _ as T)) S :-
+  M is N + 1,
+  S is {coq.name->id Nx} ^ " in (" ^ {body->string M T} ^ ")".
+
+% [body->string N T S] S is T without the first N abstractions
+func body->string int, term -> string.
+body->string 0 T S :- !, coq.term->string T S.
+body->string N (fun Nx Ty F) S :-
+  M is N - 1,
+  @pi-decl Nx Ty x\ body->string M (F x) S.
 
 solve (goal _ _ E0 _ Args as G) GL :-
-  parse-list Args L,
+  parse-list Args L, !,
   std.rev L [New|PatsR],
   std.rev PatsR Pats,
   preserve-bound-variables E0 E,
   step-by-context E Pats New P,
-  if (refine P G GL) true (coq.ltac.fail _ "Refinement failed").
+  if (refine P G GL) true (
+    coq.elaborate-skeleton P E0 _ D,
+    coq.ltac.fail _ "context: the proof does not typecheck:" {diagnostic->string D}).
 solve _ _ :-
-  coq.ltac.fail _ "Unable to fullfill the rewrite".
+  coq.ltac.fail _ "context: wrong arguments".

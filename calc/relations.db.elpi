@@ -28,3 +28,8 @@ symb in-pat : int -> term -> pat. % [in X in t], X is abstracted as well
 % [step-by-context-aux X1 Pats New H X2 P N] P : X1 = X2 where N occurrences
 % are replaced, each one justified by the hole H
 pred step-by-context-aux term, list pat, pat, term -> term, term, int.
+
+% [under-operator X1 Pats New H X2 P N] same as step-by-context-aux, but X1 is
+% an operator with a function as argument, such as map or \sum. To support an
+% operator add a rule to this predicate: it is tried before the generic rules.
+pred under-operator term, list pat, pat, term -> term, term, int.
