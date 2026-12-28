@@ -18,6 +18,9 @@ compile T P C :-
 main [str Lemma] :- !,
   coq.env.global {coq.locate Lemma} P,
   coq.typecheck P Ty ok,
-  compile Ty P C,
+  if (compile Ty P C) true (
+    coq.error "add_inclusion: the statement of" Lemma "is" {coq.term->string Ty}
+      "but it should be of the form forall .., x R1 y -> x R y"
+      "where each relation is applied to x and y as last arguments"),
   coq.elpi.accumulate _ "relations.db" (clause _ _ C).
 main _ :- coq.error "Usage: Elpi add_inclusion lemma-name".

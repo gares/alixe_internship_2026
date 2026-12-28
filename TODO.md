@@ -4,7 +4,7 @@
 
 1. [x] Error messages: fix the typo "fullfill", and say what went wrong rather than
       "Unable to fullfill the rewrite".
-2. [ ] `Elpi add_transitivity leq_trans` fails without a specific error message: say
+2. [x] `Elpi add_transitivity leq_trans` fails without a specific error message: say
       why a lemma is not accepted, also in `add_inclusion`.
 3. [ ] `context:`: add tests that check the error message when the lemma to go
       under a binder is not available, for example under Stdlib's `fold_left` when
