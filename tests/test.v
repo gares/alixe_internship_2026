@@ -195,6 +195,33 @@ context (n - i + i) = n.
 by rw sum_nat_const card_ord.
 Qed.
 
+(* An intermediate fact, used in one step of the chain *)
+Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
+Proof.
+calc: (\sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i)) as sum_rev.
+  by rw big_nat_rev.
+step (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
+  by rw mul2n addnn.
+step (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
+  by rw -sum_rev.
+step (_ = \sum_(0 <= i < n.+1) (n - i + i)).
+  by rw big_split.
+context (n - i + i) = n.
+  by apply: subnK; move: H; rw mem_index_iota.
+by rw sum_nat_const_nat subn0.
+Qed.
+
+(* Without a name *)
+Goal forall a b, a = 0 -> b * a = 0.
+Proof.
+move=> a b a0.
+calc: (b * a = b * 0).
+  by rw a0.
+step (_ = b * 0).
+  by [].
+by rw muln0.
+Qed.
+
 Lemma test3 a b c d : (a + b) * (c + d) = (a * c + a * d + b * c + b * d).
 Proof.
 step ((a + b) * _ = (a + b) * c + (a + b) * d).
