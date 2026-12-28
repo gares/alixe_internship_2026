@@ -3,21 +3,26 @@
 Tactics to write proofs as chains of (in)equalities, implemented in
 [Rocq-Elpi](https://github.com/LPCIC/coq-elpi).
 
-- `step (_ = t)` makes one step of a chain, by transitivity. It also works for
-  `<=` and `<` on `nat`; other relations can be registered with
-  `Elpi add_transitivity` and `Elpi add_inclusion`.
-- `context (a) = (b)` replaces `a` by `b` in the left-hand side of the goal,
-  also under binders (`map`, `fold_left`, and `\big` with MathComp).
-  `context [in X in (_ + X)] (a) = (b)` only does so in the given sub-term.
+- `step` makes one step of a chain, by transitivity.
+- `context` replaces a sub-term, also under binders such as `\sum`.
+- `calc:` states an intermediate fact.
 
-Both accept `by tac` to prove the side goals. For example:
+For example:
 
 ```coq
-Goal forall a b, (a+b) + (a+b) = (a+b) + (b+a).
+From elpi Require Import elpi.
+From mathcomp Require Import all_ssreflect.
+From Calc Require Import calc_no_math_comp calc.
+
+Goal forall n,
+  \sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = 3 * \sum_(0 <= i < n) (1 + i).
 Proof.
-  intros a b.
-  context [in X in (_ + X)] (a+b) = (b+a).
-    apply Nat.add_comm.
+  intro n.
+  context (i + 1) = (1 + i) by apply: addnC.
+  context (2 * (1 + i) + (1 + i)) = (3 * (1 + i)).
+    by rewrite -mulSnr.
+  step (_ = 3 * \sum_(0 <= i < n) (1 + i)).
+    by rewrite big_distrr.
   done.
 Qed.
 ```
@@ -39,6 +44,91 @@ make
 
 This uses the `rocq` in your `PATH`. To use another opam switch, run
 `make SWITCH=name`, or write `SWITCH = name` in `Makefile.local`.
+
+## Syntax
+
+All the examples below start from this goal:
+
+```coq
+\sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = m
+```
+
+Side goals come first and the main goal comes last. With `by tac`, `tac` must
+solve the side goals, and only the main goal is left.
+
+### `step`
+
+| Form | Effect |
+| --- | --- |
+| `step (_ R t)` | asks to prove `lhs R t`, then continues with `t` as the left-hand side |
+| `step (_ R t) by tac` | same, proving `lhs R t` with `tac` |
+
+`_` stands for the current left-hand side, which can also be written in full.
+
+```coq
+step (_ = \sum_(0 <= i < n) 3 * (i + 1)).
+(* 1: \sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = \sum_(0 <= i < n) 3 * (i + 1)
+   2: \sum_(0 <= i < n) 3 * (i + 1) = m *)
+```
+
+`R` can be `=` if the goal is an equality, and `=`, `<=` or `<` if the goal is
+`<=` or `<`. These are the relations of Stdlib on `nat`: when MathComp is loaded
+write `(_ <= t)%coq_nat`. To register other relations, use
+`Elpi add_transitivity (lemma)` and `Elpi add_inclusion (lemma)`.
+
+### `context`
+
+`context (a) = (b)` replaces `a` by `b` in the left-hand side of the goal. The
+terms can mention bound variables, like `i` here, and `a` can contain `_`. There
+is one side goal `a = b` per replaced occurrence, with the bound variables and
+what is known about them (here `i \in index_iota 0 n`) in the context.
+
+In this table `eq` stands for `(i + 1) = (1 + i)`. Every form can be followed by
+`by tac`.
+
+| Form | Where it replaces | Example | New summand |
+| --- | --- | --- | --- |
+| `context eq` | everywhere | `context eq` | `2 * (1 + i) + (1 + i)` |
+| `context [in p] eq` | inside the sub-terms matching `p` | `context [in (2 * (i + 1))] eq` | `2 * (1 + i) + (i + 1)` |
+| `context [in p] [in q] eq` | inside `q`, itself inside `p` | `context [in (_ + _)] [in (2 * _)] eq` | `2 * (1 + i) + (i + 1)` |
+| `context [in X in C] eq` | at the position of `X` in `C` | `context [in X in (_ + X)] eq` | `2 * (i + 1) + (1 + i)` |
+
+For example:
+
+```coq
+context [in X in (_ + X)] (i + 1) = (1 + i).
+(* 1: i + 1 = 1 + i
+   2: \sum_(0 <= i < n) (2 * (i + 1) + (1 + i)) = m *)
+
+context (i + 1) = (1 + i) by apply: addnC.
+(* 1: \sum_(0 <= i < n) (2 * (1 + i) + (1 + i)) = m *)
+```
+
+Known limitations:
+
+- Terms and patterns need parentheses, unless they are atomic
+  (see [Rocq 9.4](#rocq-94-fewer-parentheses)).
+- In `[in X in C]`, `X` must be exactly the term to replace, not a larger term
+  containing it.
+- Under a `\sum`, a pattern `[in p]` containing `_` can fail with the anomaly
+  `Not_found` if `p` is not the whole summand. Here `[in (2 * _)]` does. Either
+  write the pattern without `_`, or first select the summand, as in
+  `[in (_ + _)] [in (2 * _)]`.
+- `[in X in C] [in q]` and `[in X in C] [in Y in D]` are accepted by the parser
+  but currently always fail with `Pattern not found`.
+
+### `calc:`
+
+| Form | Effect |
+| --- | --- |
+| `calc: (P) as H` | asks to prove `P`, then continues with `H : P` |
+| `calc: (P)` | same, with an automatically chosen name |
+
+```coq
+calc: (0 <= n) as Hn.
+(* 1: 0 <= n
+   2: the initial goal, with Hn : 0 <= n *)
+```
 
 ## Rocq 9.4: fewer parentheses
 
