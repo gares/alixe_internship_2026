@@ -22,7 +22,7 @@
       goal by itself (`by apply: addnC` works).
 8. [x] `context:`: in `[in X in C]`, let `X` be a term containing the one to
       replace, not only exactly that term.
-9. [ ] `context:`: patterns `[in p]` containing `_` can fail under a `\sum` with
+9. [x] `context:`: patterns `[in p]` containing `_` can fail under a `\sum` with
       the anomaly `Not_found`, for example `[in (2 * _)]`.
 10. [ ] `step:` and `context:`: support MathComp's `<=` and `<` on `nat`. Today only
       the relations of Corelib are registered, and one has to write

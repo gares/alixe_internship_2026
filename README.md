@@ -179,10 +179,6 @@ Known limitations:
 
 - Terms and patterns need parentheses, unless they are atomic
   (see [Rocq 9.4](#rocq-94-fewer-parentheses)).
-- Under a `\sum`, a pattern `[in p]` containing `_` can fail with the anomaly
-  `Not_found` if `p` is not the whole summand. Here `[in (2 * _)]` does. Either
-  write the pattern without `_`, or first select the summand, as in
-  `[in (_ + _)] [in (2 * _)]`.
 - `[in X in C] [in q]` and `[in X in C] [in Y in D]` are accepted by the parser
   but currently always fail with `cannot find ..`.
 

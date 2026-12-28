@@ -89,6 +89,30 @@ context: [in X in (_ + X)] (nat_of_ord i + a) = (a + i) by rw addnC.
 by [].
 Qed.
 
+(* Patterns with _ below the first sub-term of the summand *)
+Goal forall a n, \sum_(0 <= i < n | 2 * i < n) (a + 2 * i) =
+                 \sum_(0 <= i < n | 2 * (i + 0) < n) (a + 2 * (i + 0)).
+Proof.
+move=> a n.
+context: [in (2 * _)] i = (i + 0) by rw addn0.
+by [].
+Qed.
+
+Goal forall a l, [seq a + 2 * i | i <- l] = [seq a + 2 * (i + 0) | i <- l].
+Proof.
+move=> a l.
+context: [in (2 * _)] i = (i + 0) by rw addn0.
+by [].
+Qed.
+
+Goal forall a l,
+  foldl (fun acc i => a + acc * i) 0 l = foldl (fun acc i => a + i * acc) 0 l.
+Proof.
+move=> a l.
+context: [in X in (_ + X)] (acc * _) = (i * acc) by rw mulnC.
+by [].
+Qed.
+
 Goal forall l,
   [seq [seq i + j + 0 | j <- [:: 0]] | i <- l] = [seq [:: i] | i <- l].
 Proof.

@@ -76,12 +76,13 @@ under-operator (app [global Map,A,B,fun Nx Tx F1,L1] as X) Pats New H
   step-by-context-aux L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    fresh-name `H` {{ In lp:x lp:L1 }} Nh,
-    @pi-decl Nh {{ In lp:x lp:L1 }} h\
+    hyp-type {{ In lp:x lp:L1 }} (Th x),
+    fresh-name `H` (Th x) Nh,
+    @pi-decl Nh (Th x) h\
       step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
   N is NL + NF,
   transform-proof N X {{ map_equal lp:PL lp:{{
-    fun Nx Tx x\ fun Nh {{ In lp:x lp:L1 }} h\ PF x h }} }} P'.
+    fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
 
 under-operator (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] as X) Pats New H
                (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F2 x y),L2,I2]) P' N :-
@@ -91,9 +92,10 @@ under-operator (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] a
   (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
     instantiate-replacement Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
-    fresh-name `H` {{ In lp:y lp:L1 }} Nh,
-    @pi-decl Nh {{ In lp:y lp:L1 }} h\
+    hyp-type {{ In lp:y lp:L1 }} (Th y),
+    fresh-name `H` (Th y) Nh,
+    @pi-decl Nh (Th y) h\
       step-by-context-aux (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),
   N is NL + NI + NF,
   transform-proof N X {{ fold_equal lp:PL lp:PI lp:{{
-    fun Nx Tx x\ fun Ny Ty y\ fun Nh {{ In lp:y lp:L1 }} h\ PF x y h }} }} P'.
+    fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h }} }} P'.
