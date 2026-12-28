@@ -65,6 +65,41 @@ Qed.
 (* Marks the position of X in the pattern [in X in C], see context.elpi *)
 Definition context_position [A : Type] (x : A) := x.
 
+(* The hypotheses given by the lemma for an operator are marked, so that they  *)
+(* can be named: x \in l by range_hyp and P x by pred_hyp.                    *)
+Definition range_hyp (P : Prop) := P.
+Definition pred_hyp (P : Prop) := P.
+Definition no_hyp := True.
+
+(* The innermost marked hypotheses are introduced by the tactic intro_hyps, to *)
+(* be run on range -> pred -> goal. If one of the two is missing it is no_hyp, *)
+(* which is then cleared. The other hypotheses keep the names they have.       *)
+(* The terms given by the user are abstracted on bound variables: hence beta.  *)
+Ltac revert_range :=
+  match goal with
+  | H : range_hyp ?P |- _ => change P in H; revert H
+  | _ => generalize (I : no_hyp) as none
+  end.
+Ltac revert_pred :=
+  match goal with
+  | H : pred_hyp ?P |- _ => change P in H; revert H
+  | _ => generalize (I : no_hyp) as none
+  end.
+Ltac clear_marks :=
+  repeat match goal with
+  | H : no_hyp |- _ => clear H
+  | H : range_hyp ?P |- _ => change P in H
+  | H : pred_hyp ?P |- _ => change P in H
+  end.
+Ltac name_hyps intro_hyps :=
+  cbv beta;
+  lazymatch goal with
+  | _ : range_hyp _ |- _ => revert_pred; revert_range; intro_hyps; intros
+  | _ : pred_hyp _ |- _ => revert_pred; revert_range; intro_hyps; intros
+  | _ => idtac
+  end;
+  clear_marks.
+
 (* The code is in the .elpi files *)
 From Calc Extra Dependency "add_transitivity.elpi" as add_transitivity.
 From Calc Extra Dependency "add_inclusion.elpi" as add_inclusion.
@@ -108,6 +143,10 @@ Elpi Accumulate File context_tactic.
 
 (* The side goals come first: "by tac" is the by of ssreflect on each of them.  *)
 (* Since [] is not a tactic, "by []" needs its own notation.                   *)
+(* The side goals come first: "by tac" is the by of ssreflect on each of them.  *)
+(* Since [] is not a tactic, "by []" needs its own notation.                   *)
+(* The side goals come first: "by tac" is the by of ssreflect on each of them.  *)
+(* Since [] is not a tactic, "by []" needs its own notation.                   *)
 Tactic Notation "step" ":" uconstr(te) := elpi step ltac_term:(te).
 Tactic Notation "step" ":" uconstr(te) "by" tactic(ta) :=
   elpi step ltac_term:(te); [by ta|idtac..].
@@ -124,89 +163,110 @@ Tactic Notation "step" ":" uconstr(te) "by" "[" "]" :=
 (* uconstr60. MathComp adds a level 69, but this file does not depend on it,   *)
 (* and uconstr69 raises an anomaly when no notation at level 69 is loaded.     *)
 
-Tactic Notation (at level 0) "context" ":" uconstr(a) "=" uconstr(b) :=
-  elpi context ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" ":" uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
-  elpi context ltac_open_term:(a) ltac_open_term:(b); [by ta..|idtac].
-Tactic Notation (at level 0) "context" ":" uconstr(a) "=" uconstr(b) "by" "[" "]" :=
-  elpi context ltac_open_term:(a) ltac_open_term:(b); [by []..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
+  uconstr(a) "=" uconstr(b) :=
+  elpi context ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps)..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
+  uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
+  elpi context ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by ta..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
+  uconstr(a) "=" uconstr(b) "by" "[" "]" :=
+  elpi context ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by []..|idtac].
 
-Tactic Notation (at level 0) "context" ":"
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" uconstr(p) "]"
   uconstr(a) "=" uconstr(b) :=
   elpi context ltac_open_term:(p)
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps)..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" uconstr(p) "]"
   uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi context ltac_open_term:(p)
-    ltac_open_term:(a) ltac_open_term:(b); [by ta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by ta..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" uconstr(p) "]"
   uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi context ltac_open_term:(p)
-    ltac_open_term:(a) ltac_open_term:(b); [by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by []..|idtac].
 
-Tactic Notation (at level 0) "context" ":"
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x) "in" uconstr(p) "]"
   uconstr(a) "=" uconstr(b) :=
   elpi context ltac_string:(x) ltac_open_term:(p)
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps)..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x) "in" uconstr(p) "]"
   uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi context ltac_string:(x) ltac_open_term:(p)
-    ltac_open_term:(a) ltac_open_term:(b); [by ta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by ta..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x) "in" uconstr(p) "]"
   uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi context ltac_string:(x) ltac_open_term:(p)
-    ltac_open_term:(a) ltac_open_term:(b); [by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by []..|idtac].
 
-Tactic Notation (at level 0) "context" ":"
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) :=
   elpi context ltac_open_term:(p1) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps)..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi context ltac_open_term:(p1) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [by ta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by ta..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi context ltac_open_term:(p1) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by []..|idtac].
 
-Tactic Notation (at level 0) "context" ":"
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) :=
   elpi context ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps)..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi context ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [by ta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by ta..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi context ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by []..|idtac].
 
-Tactic Notation (at level 0) "context" ":"
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) :=
   elpi context ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps)..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi context ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [by ta..|idtac].
-Tactic Notation (at level 0) "context" ":"
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by ta..|idtac].
+Tactic Notation (at level 0) "context" simple_intropattern_list(ps) ":"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]"
   uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi context ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
-    ltac_open_term:(a) ltac_open_term:(b); [by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b);
+  [name_hyps ltac:(intros ps); by []..|idtac].

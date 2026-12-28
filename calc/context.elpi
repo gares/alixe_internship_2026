@@ -76,7 +76,7 @@ under-operator (app [global Map,A,B,fun Nx Tx F1,L1] as X) Pats New H
   step-by-context-aux L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ In lp:x lp:L1 }} (Th x),
+    hyp-type {{ range_hyp (In lp:x lp:L1) }} (Th x),
     fresh-name `H` (Th x) Nh,
     @pi-decl Nh (Th x) h\
       step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
@@ -92,7 +92,7 @@ under-operator (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] a
   (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
     instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
     instantiate-replacement Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
-    hyp-type {{ In lp:y lp:L1 }} (Th y),
+    hyp-type {{ range_hyp (In lp:y lp:L1) }} (Th y),
     fresh-name `H` (Th y) Nh,
     @pi-decl Nh (Th y) h\
       step-by-context-aux (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),

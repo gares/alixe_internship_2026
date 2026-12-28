@@ -24,8 +24,8 @@ step: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
   by rw -sum_rev.
 step: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
   by rw big_split.
-context: (n - i + i) = n.
-  by apply: subnK; move: H; rw mem_index_iota.
+context le_in: (n - i + i) = n.
+  by apply: subnK; move: le_in; rw mem_index_iota.
 by rw sum_nat_const_nat subn0.
 Qed.
 ```
@@ -163,6 +163,22 @@ context: (i + 1) = (1 + i) by rw addnC.
 (* 1: \sum_(0 <= i < n) (2 * (1 + i) + (1 + i)) = m *)
 ```
 
+The hypotheses about the bound variable can be named before the colon: first the
+one for the range (`i \in l`), then the one for the filter (`P i`). Both names are
+optional, and `_` discards the hypothesis. This starts from
+`\sum_(0 <= i < n | odd i) i.-1.+1 = m`:
+
+```coq
+context range_i odd_i: (i.-1.+1) = i.
+(* 1: range_i : i \in index_iota 0 n, odd_i : odd i |- i.-1.+1 = i
+   2: \sum_(0 <= i < n | odd i) i = m *)
+
+context _ odd_i: (i.-1.+1) = i by rw prednK // odd_gt0.
+```
+
+Under nested operators the names are for the innermost range and filter. The
+hypotheses without a name are called `H`, `H0`, ...
+
 Besides `\big` operators, `context:` works under Corelib's `map` (the one of
 Stdlib) and, with `calc_bigop`, under MathComp's `map` and `foldl`. If the
 elements of the list live in an `eqType`, the side goals have `i \in l` in the
@@ -182,6 +198,10 @@ Known limitations:
 
 - Terms and patterns need parentheses, unless they are atomic
   (see [Rocq 9.4](#rocq-94-fewer-parentheses)).
+- Importing `Calc` disables the Ltac expression `context X [t]`, which becomes a
+  syntax error, because of the names in `context X: ..`. The pattern
+  `context X [p]` of `match goal` still works. Tactics that need the expression
+  have to be defined before the import.
 - `[in X in C] [in q]` and `[in X in C] [in Y in D]` are accepted by the parser
   but currently always fail with `cannot find ..`.
 

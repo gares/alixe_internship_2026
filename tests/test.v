@@ -208,6 +208,63 @@ context: (i - 1 + 1) = i.
 by [].
 Qed.
 
+(* The names of the hypotheses: first the range, then the filter *)
+Goal forall n, \sum_(0 <= i < n | odd i) i.-1.+1 = \sum_(0 <= i < n | odd i) i.
+Proof.
+move=> n.
+context range_i: (i.-1.+1) = i.
+  Check range_i : is_true (i \in index_iota 0 n).
+  Check H0 : is_true (odd i).
+  by rw prednK // odd_gt0.
+by [].
+Qed.
+
+Goal forall n, \sum_(0 <= i < n | odd i) i.-1.+1 = \sum_(0 <= i < n | odd i) i.
+Proof.
+move=> n.
+context range_i odd_i: (i.-1.+1) = i.
+  Check range_i : is_true (i \in index_iota 0 n).
+  by rw prednK // odd_gt0.
+by [].
+Qed.
+
+Goal forall n, \sum_(0 <= i < n | odd i) i.-1.+1 = \sum_(0 <= i < n | odd i) i.
+Proof.
+move=> n.
+context _ odd_i: (i.-1.+1) = i by rw prednK // odd_gt0.
+by [].
+Qed.
+
+(* Only the filter gives an hypothesis *)
+Goal forall (T : Type) (f : T -> nat) l,
+  \sum_(x <- l | 0 < f x) (f x).-1.+1 = \sum_(x <- l | 0 < f x) f x.
+Proof.
+move=> T f l.
+context: ((f x).-1.+1) = (f x) by apply: prednK; exact: H.
+by [].
+Qed.
+
+Goal forall (T : Type) (f : T -> nat) l,
+  \sum_(x <- l | 0 < f x) (f x).-1.+1 = \sum_(x <- l | 0 < f x) f x.
+Proof.
+move=> T f l.
+context _ f_gt0: ((f x).-1.+1) = (f x) by apply: prednK.
+by [].
+Qed.
+
+(* The names are for the innermost operator; no name is needed at top level *)
+Goal forall n a,
+  \sum_(0 <= i < n) \sum_(0 <= j < i) (a + j - j) + (a + n - n) =
+  \sum_(0 <= i < n) \sum_(0 <= j < i) a + a.
+Proof.
+move=> n a.
+context range_j: (a + j - j) = a.
+  Check range_j : is_true (j \in index_iota 0 i).
+  by rw addnK.
+context range_j: (a + n - n) = a by rw addnK.
+by [].
+Qed.
+
 (* No such hypothesis otherwise *)
 Goal forall (T : Type) (f : T -> nat) l,
   [seq f x + 0 | x <- l] = [seq f x | x <- l].
@@ -312,8 +369,8 @@ step: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
   by rw -sum_rev.
 step: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
   by rw big_split.
-context: (n - i + i) = n.
-  by apply: subnK; move: H; rw mem_index_iota.
+context le_in: (n - i + i) = n.
+  by apply: subnK; move: le_in; rw mem_index_iota.
 by rw sum_nat_const_nat subn0.
 Qed.
 

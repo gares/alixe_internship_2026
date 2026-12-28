@@ -45,7 +45,8 @@ fresh-name N Ty M :-
   coq.ltac.fresh-id {coq.name->id N} Ty ID,
   coq.id->name ID M.
 
-% [hyp-type T T'] T' is T without holes for the implicit arguments. The type of
+% [hyp-type T T'] for the type T of an hypothesis given to the user. It has to be
+% marked, by range_hyp or pred_hyp, see name_hyps in calc.v. T' is T without holes for the implicit arguments. The type of
 % an hypothesis must have none: they would be shared by the terms elaborated
 % later under that hypothesis, and are lost on backtracking.
 func hyp-type term -> term.

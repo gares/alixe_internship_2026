@@ -27,7 +27,7 @@
 10. [x] `step:` and `context:`: support MathComp's `<=` and `<` on `nat`. Today only
       the relations of Corelib are registered, and one has to write
       `(_ <= t)%coq_nat`.
-11. [ ] `context:`: add the syntax `context Hrange Hpred: (a) = (b)` to name the
+11. [x] `context:`: add the syntax `context Hrange Hpred: (a) = (b)` to name the
       hypotheses of the side goals, when the lemma gives one for the range
       (`i \in l`) and one for the filter (`P i`). Both names are optional:
       `context: ..`, `context Hrange: ..` and `context Hrange Hpred: ..` are all
