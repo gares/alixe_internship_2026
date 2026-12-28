@@ -12,7 +12,7 @@ dev-repo: "git+https://github.com/gares/alixe_internship_2026.git"
 tags: ["logpath:Calc"]
 depends: [
   "rocq-calc" {= version}
-  "rocq-mathcomp-ssreflect" {>= "2.6.0"}
+  "rocq-mathcomp-boot" {>= "2.6.0"}
 ]
 build: [
   # use the installed rocq-calc, not the sources in this repository

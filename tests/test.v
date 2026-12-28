@@ -1,5 +1,5 @@
 From elpi Require Import elpi.
-From mathcomp Require Import all_ssreflect.
+From mathcomp Require Import boot.
 From Calc Require Import calc calc_bigop.
 
 Elpi Command say.

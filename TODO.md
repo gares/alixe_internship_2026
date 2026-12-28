@@ -11,7 +11,7 @@
       it is not declared with `fold-left-symbol`. Today the message is the generic
       "Unable to fullfill the rewrite": it should name the operator without a
       lemma.
-4. [ ] Do not import `all_ssreflect`, deprecated since MathComp 2.5.0.
+4. [x] Do not import `all_ssreflect`, deprecated since MathComp 2.5.0.
 5. [ ] `rocq makefile` warns that omitting `--rocq-package` is deprecated: look at
       the new installation scheme.
 6. [ ] Remove `calc:` and use the `have` of ssreflect instead, in the README and in

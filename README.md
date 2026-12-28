@@ -11,7 +11,7 @@ For example:
 
 ```coq
 From elpi Require Import elpi.
-From mathcomp Require Import all_ssreflect.
+From mathcomp Require Import boot.
 From Calc Require Import calc calc_bigop.
 
 Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
