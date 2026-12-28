@@ -79,4 +79,4 @@ app_rewrite F1 [X1|L1] Pats New H F2 [X2|L2] P' N :-
   step_by_context_aux X1 Pats New H X2 PX NX,
   app_rewrite F1 L1 Pats New H F2 L2 PF NF,
   N is NX + NF,
-  transform_proof N (app [F1,X1|L1]) {{ f_equal_equal lp:PF lp:PX }} P'.
+  transform_proof N (app [F1|{std.rev [X1|L1]}]) {{ f_equal_equal lp:PF lp:PX }} P'.

@@ -127,6 +127,29 @@ context [in X in (_ + X)] (acc * i) = (i * acc).
 by [].
 Qed.
 
+(* Under an application whose first arguments, two or more, do not change *)
+Goal forall a b (f : nat -> nat), map f [:: a + b] = map f [:: b + a].
+Proof.
+move=> a b f.
+context (a + b) = (b + a) by apply: addnC.
+by [].
+Qed.
+
+Goal forall a b l, foldl addn (a + b) l = foldl addn (b + a) l.
+Proof.
+move=> a b l.
+context (a + b) = (b + a) by apply: addnC.
+by [].
+Qed.
+
+Goal forall a b c d (f : nat -> nat -> nat -> nat -> nat),
+  f c d (a + b) c = f c d (b + a) c.
+Proof.
+move=> a b c d f.
+context (a + b) = (b + a) by apply: addnC.
+by [].
+Qed.
+
 Goal
   \sum_(0 <= k < 5) (\prod_(0 <= j < 7) ((k + j) + (k + j))) =
   \sum_(0 <= k < 5) (\prod_(0 <= j < 7) ((k + j) + (j + k))).
