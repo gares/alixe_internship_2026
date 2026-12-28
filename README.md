@@ -127,6 +127,9 @@ step: (_ = \sum_(0 <= i < n) 3 * (i + 1)).
    2: \sum_(0 <= i < n) 3 * (i + 1) = m *)
 ```
 
+If `t` is already the right-hand side of the goal, and `lhs R t` implies the goal,
+the chain is over: no goal is left after `lhs R t`.
+
 `R` can be `=` if the goal is an equality, and `=`, `<=` or `<` if the goal is
 `<=` or `<`. On `nat` these are the relations of MathComp if `calc_bigop` is
 loaded, and also the ones of Corelib, written `(_ <= t)%coq_nat` when MathComp is

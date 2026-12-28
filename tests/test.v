@@ -56,6 +56,35 @@ context: (a + b) = (b + a) by rw addnC.
 by rw addnC.
 Qed.
 
+(* The last step leaves no other goal, if it is the goal or it implies it *)
+Goal forall a b c, a = b -> b < c -> a <= c.
+Proof.
+move=> a b c eq_ab lt_bc.
+step: (_ = b) by exact: eq_ab.
+step: (_ < c) by exact: lt_bc.
+Qed.
+
+Goal forall a b, a = b -> (a <= b)%coq_nat.
+Proof.
+move=> a b eq_ab.
+step: (_ = b).
+exact: eq_ab.
+Qed.
+
+Goal forall n, \sum_(i < n) (i + i) = \sum_(i < n) (i * 2).
+Proof.
+move=> n.
+step: (_ = \sum_(i < n) (i * 2)) by apply: eq_bigr => i _; rw muln2 addnn.
+Qed.
+
+(* a <= b does not imply a < b: the other goal is left, even if it is false *)
+Goal forall a b, a < b.
+Proof.
+move=> a b.
+step: (_ <= b); last first.
+  match goal with |- is_true (b < b) => idtac end.
+Abort.
+
 (* The left hand side is a.+1, not a *)
 Goal forall a b c, a.+1 < b -> b <= c -> a.+1 < c.
 Proof.
@@ -490,7 +519,6 @@ context: (2 * (a * b) + b ^ 2) = (b ^ 2 + 2 * (a * b)).
   by rw addnC.
 step: (_ = a ^ 2 + b ^ 2 + 2 * (a * b)).
   by rw addnA.
-by [].
 Qed.
 
 Lemma test4 a b c :
@@ -516,7 +544,6 @@ step: (_ <= a ^ 2 + b ^ 2 + c ^ 2
     by rw addnA.
   step: (_ = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b) + 2 * (b * c) + 2 * (c * a)).
     by rw addnA.
-  by [].
 step: (_ = (a + b + c) ^ 2).
   apply: esym.
   step: ((a + b + c) ^ 2 = (a + b) ^ 2 + c ^ 2 + 2 * ((a + b) * c)).
@@ -547,5 +574,4 @@ step: (_ = (a + b + c) ^ 2).
   context: (a * c) = (c * a).
     by rw mulnC.
   by [].
-by [].
 Qed.

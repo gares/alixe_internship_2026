@@ -48,7 +48,7 @@
       `simple_intropattern_list(ps)` and run by `intros ps`, since `move=>` does not
       accept a list. These are the patterns of Rocq: `/eqP`, `{}H` and `//` are
       syntax errors, unless the ssreflect plugin is changed (item 22).
-15. [ ] `step:`: when the last goal follows directly from the step, do not leave it
+15. [x] `step:`: when the last goal follows directly from the step, do not leave it
       to the user (see the comment in `calc/step.elpi`).
 
 ## Rocq 9.4
