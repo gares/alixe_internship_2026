@@ -85,8 +85,7 @@ intro n.
 rewrite -big_split /=.
 context (n - i + i) = n.
   rewrite subnK.
-    by [].
-  rewrite -ltnS.
+    by rewrite -ltnS.
   by [].
 rewrite sum_nat_const.
 rewrite card_ord.

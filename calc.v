@@ -32,32 +32,8 @@ Proof.
   transitivity ((\big[op/idx]_(i <- r | (i \in r) && P2 i)  F2 i)).
   apply eq_big.
   intro i.
-  apply Bool.eq_true_iff_eq.
-  firstorder.
-  apply andb_true_intro.
-  apply conj.
-  apply andb_prop in H.
-  destruct H.
-  assumption.
-  apply andb_prop in H.
-  destruct H.
-  transitivity (P1 i).
-  2:assumption.
-  rewrite H1.
-  reflexivity.
-  apply H.
-  apply andb_true_intro.
-  apply conj.
-  apply andb_prop in H.
-  destruct H.
-  assumption.
-  apply andb_prop in H.
-  destruct H.
-  transitivity (P1 i).
-  reflexivity.
-  rewrite H1.
-  apply H0.
-  apply H.
+  case Hi: (i \in r) => //=.
+  by rewrite H1.
   intros i H3.
   apply H2.
   apply andb_prop in H3.
