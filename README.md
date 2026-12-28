@@ -14,16 +14,19 @@ From elpi Require Import elpi.
 From mathcomp Require Import all_ssreflect.
 From Calc Require Import calc calc_bigop.
 
-Goal forall n,
-  \sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = 3 * \sum_(0 <= i < n) (1 + i).
+Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
 Proof.
-move=> n.
-context: (i + 1) = (1 + i) by apply: addnC.
-context: (2 * (1 + i) + (1 + i)) = (3 * (1 + i)).
-  by rw -mulSnr.
-step: (_ = 3 * \sum_(0 <= i < n) (1 + i)).
-  by rw big_distrr.
-by [].
+calc: (\sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i)) as sum_rev.
+  by rw big_nat_rev.
+step: (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
+  by rw mul2n addnn.
+step: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
+  by rw -sum_rev.
+step: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
+  by rw big_split.
+context: (n - i + i) = n.
+  by apply: subnK; move: H; rw mem_index_iota.
+by rw sum_nat_const_nat subn0.
 Qed.
 ```
 
@@ -195,24 +198,8 @@ calc: (0 <= n) as Hn.
    2: the initial goal, with Hn : 0 <= n *)
 ```
 
-A complete example, where the intermediate fact is used in one step of the chain:
-
-```coq
-Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
-Proof.
-calc: (\sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i)) as sum_rev.
-  by rw big_nat_rev.
-step: (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
-  by rw mul2n addnn.
-step: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
-  by rw -sum_rev.
-step: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
-  by rw big_split.
-context: (n - i + i) = n.
-  by apply: subnK; move: H; rw mem_index_iota.
-by rw sum_nat_const_nat subn0.
-Qed.
-```
+The [example at the top](#calculational-proofs-in-rocq) states an intermediate
+fact this way, and uses it in one step of the chain.
 
 ## Rocq 9.4: fewer parentheses
 
