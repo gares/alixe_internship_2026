@@ -44,12 +44,13 @@ Qed.
     [`context_tactic.elpi`](calc/context_tactic.elpi): the rules and the tactic
     `context:`
   - [`context_lib.elpi`](calc/context_lib.elpi): what is needed to write such
-    rules
+    rules and to use the database
   - [`errors.elpi`](calc/errors.elpi): used by the error messages
-- `calc_mathcomp/`: support for MathComp's `\big` operators, `map` and `foldl`
-  (opam package `rocq-calc-mathcomp`)
+- `calc_mathcomp/`: support for MathComp's `\big` operators, `map`, `foldl` and
+  order on `nat` (opam package `rocq-calc-mathcomp`)
   - [`calc_bigop.v`](calc_mathcomp/calc_bigop.v): the lemmas
   - [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi): the rules for `context:`
+    and for the order
 - `tests/`: examples ([`test.v`](tests/test.v)) and error messages
   ([`errors.v`](tests/errors.v))
 
@@ -127,10 +128,12 @@ step: (_ = \sum_(0 <= i < n) 3 * (i + 1)).
 ```
 
 `R` can be `=` if the goal is an equality, and `=`, `<=` or `<` if the goal is
-`<=` or `<`. These are the standard relations of Rocq on `nat`: when MathComp is loaded
-write `(_ <= t)%coq_nat`. To register other relations, use
-`Elpi add_transitivity lemma` and `Elpi add_inclusion lemma`, where `lemma` is a
-name, possibly qualified.
+`<=` or `<`. On `nat` these are the relations of MathComp if `calc_bigop` is
+loaded, and also the ones of Corelib, written `(_ <= t)%coq_nat` when MathComp is
+loaded. To register other relations, use `Elpi add_transitivity lemma` and
+`Elpi add_inclusion lemma`, where `lemma` is a name, possibly qualified. If the
+two sides of the relation are not its last arguments, add a rule to
+`relation-sides`, as in [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi).
 
 ### `context:`
 

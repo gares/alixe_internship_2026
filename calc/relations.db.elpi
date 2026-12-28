@@ -1,6 +1,10 @@
 % The signature of the database relations.db: no code here, see context_lib.elpi
 % for what is needed to write rules for step-by-context-aux.
 
+% [relation-sides R X Y] the relation R is between X and Y. Rules are needed only
+% when these are not the last two arguments of R, see sides in context_lib.elpi
+pred relation-sides term -> term, term.
+
 %%% step %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % [trans G GL GR P] P proves transitivity: P : GL -> GR -> G, where

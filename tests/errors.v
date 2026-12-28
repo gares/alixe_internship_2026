@@ -77,6 +77,14 @@ fails "step: no lemma to prove R a b from a = b
   (see Elpi add_transitivity and Elpi add_inclusion)" (step: (a = b)).
 Abort.
 
+(* The orders of Corelib and of MathComp do not mix *)
+Goal forall a b c, (a <= b)%coq_nat -> c = a.
+Proof.
+move=> a b c le_ab.
+fails "step: no lemma to prove c = a from c <= b
+  (see Elpi add_transitivity and Elpi add_inclusion)" (step: (c <= b)).
+Abort.
+
 Goal False.
 Proof.
 fails "context: the goal is not a relation: False" (context: 0 = 1).

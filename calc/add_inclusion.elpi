@@ -1,6 +1,6 @@
 % The command add_inclusion
 
-accumulate "Calc/relations.db".
+accumulate "Calc/context_lib".
 
 % [compile Ty P C] C is the clause for incl given by the lemma P : Ty
 func compile term, term -> prop.
@@ -9,8 +9,8 @@ compile (prod N T x\ prod _ (GL x) y\ G x y) P (pi x\ C x) :- !,
     coq.mk-app P [x] P',
     compile (prod _ (GL x) y\ G x y) P' (C x).
 compile {{ lp:GL -> lp:G }} P (incl GL G P) :- !,
-  GL = app L1, std.rev L1 [Y,X|_],
-  G  = app L2, std.rev L2 [Y,X|_].
+  sides GL X Y,
+  sides G X Y.
 compile T P C :-
   whd1 T T',
   compile T' P C.

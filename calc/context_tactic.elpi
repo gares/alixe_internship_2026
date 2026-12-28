@@ -39,8 +39,8 @@ preserve-bound-variables T T' :-
 % [step-by-context G Pats New P] P : G has a hole for the goal where the
 % subterms of the left hand side selected by Pats are replaced by New
 func step-by-context term, list pat, pat -> term.
-step-by-context (app L as G) Pats New P' :-
-  std.rev L [_,X1|_], !,
+step-by-context G Pats New P' :-
+  sides G X1 _, !,
   std.once (step-by-context-aux X1 Pats New _ X2 P N),
   if (N = 0)
      (coq.ltac.fail _ "context: cannot find"

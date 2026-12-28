@@ -24,7 +24,7 @@
       replace, not only exactly that term.
 9. [x] `context:`: patterns `[in p]` containing `_` can fail under a `\sum` with
       the anomaly `Not_found`, for example `[in (2 * _)]`.
-10. [ ] `step:` and `context:`: support MathComp's `<=` and `<` on `nat`. Today only
+10. [x] `step:` and `context:`: support MathComp's `<=` and `<` on `nat`. Today only
       the relations of Corelib are registered, and one has to write
       `(_ <= t)%coq_nat`.
 11. [ ] `context:`: add the syntax `context Hrange Hpred: (a) = (b)` to name the

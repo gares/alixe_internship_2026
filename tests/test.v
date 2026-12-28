@@ -32,6 +32,47 @@ context: (a + b) = (b + a) by apply: addnC.
 by apply/leP; apply: leq_addr.
 Qed.
 
+(* The order of MathComp on nat *)
+Goal forall a b c, a < b -> b * 2 <= c -> 2 * a <= c.
+Proof.
+move=> a b c lt_ab le_bc.
+step: (_ = a * 2) by rw mulnC.
+step: (_ <= b * 2) by rw leq_mul2r ltnW.
+exact: le_bc.
+Qed.
+
+Goal forall a b c, a < b -> b + a <= c -> a + a < c.
+Proof.
+move=> a b c lt_ab le_bc.
+step: (_ < b + a) by rw ltn_add2r.
+by [].
+Qed.
+
+Goal forall a b c, a <= b -> a + b < c -> a + a < c.
+Proof.
+move=> a b c le_ab lt_bc.
+step: (_ <= a + b) by rw leq_add2l.
+context: (a + b) = (b + a) by rw addnC.
+by rw addnC.
+Qed.
+
+(* The left hand side is a.+1, not a *)
+Goal forall a b c, a.+1 < b -> b <= c -> a.+1 < c.
+Proof.
+move=> a b c lt_ab le_bc.
+step: (_ < b) by exact: lt_ab.
+exact: le_bc.
+Qed.
+
+Goal forall a n, a <= 1 -> \sum_(i < n) (i * 0 + a) <= n.
+Proof.
+move=> a n a_le1.
+context: (i * 0) = 0 by rw muln0.
+step: (_ = n * a) by rw sum_nat_const card_ord.
+step: (_ <= n * 1) by rw leq_mul2l a_le1 orbT.
+by rw muln1.
+Qed.
+
 (* by is the one of ssreflect *)
 Goal forall a b, a + b + (a + 1) = b + a + a.+1.
 Proof.

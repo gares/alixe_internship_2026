@@ -1,8 +1,13 @@
-% What is needed to write rules for under-operator.
+% What is needed to use the database relations.db and to write rules for it.
 % Files adding rules accumulate this one, hence its quotations are read again in
 % the context of these files: use only names of Corelib, in full.
 
 accumulate "Calc/relations.db".
+
+% [sides R X Y] the relation R is between X and Y
+func sides term -> term, term.
+sides R X Y :- relation-sides R X Y, !.
+sides (app L) X Y :- std.rev L [Y,X|_].
 
 % [transform-proof N X P P'] P' is P, or reflexivity if nothing is replaced
 func transform-proof int, term, term -> term.

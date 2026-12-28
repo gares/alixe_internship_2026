@@ -1,6 +1,6 @@
 % The tactic step
 
-accumulate "Calc/relations.db".
+accumulate "Calc/context_lib".
 accumulate "Calc/errors".
 
 % [step G GL P] P : G is a transitivity step whose first premise is GL
@@ -19,12 +19,21 @@ step G GL {{ lp:TF (lp:IF _) _ }} :-
   incl GL I IF,
   trans G I _ TF.
 
-step G GL _ :-
-  coq.ltac.fail _ "step: no lemma to prove" {coq.term->string G} "from"
-    {coq.term->string GL} "(see Elpi add_transitivity and Elpi add_inclusion)".
+% [premise F GL] GL is the relation F given by the user, elaborated only if
+% needed. For example x <= y is in bool in MathComp, and is_true is missing.
+pred premise term -> term.
+premise F F.
+premise F GL :- coq.elaborate-ty-skeleton F _ GL ok.
+
+% [use-goal-lhs G GL] if the left hand side of GL is _, it is the one of G
+func use-goal-lhs term, term.
+use-goal-lhs G GL :- sides GL X _, var X, sides G X _, !.
+use-goal-lhs _ _.
 
 solve (goal _ _ E _ [trm F] as G) GL :- !,
-  std.once (step E F T),
+  if (std.once (premise F GL1, use-goal-lhs E GL1, step E GL1 T)) true (
+    coq.ltac.fail _ "step: no lemma to prove" {coq.term->string E} "from"
+      {coq.term->string F} "(see Elpi add_transitivity and Elpi add_inclusion)"),
   if (refine T G GL) true (
     coq.elaborate-skeleton T E _ D,
     coq.ltac.fail _ "step: the proof does not typecheck:" {diagnostic->string D}).

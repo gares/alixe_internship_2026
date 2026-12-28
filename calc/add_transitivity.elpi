@@ -1,6 +1,6 @@
 % The command add_transitivity
 
-accumulate "Calc/relations.db".
+accumulate "Calc/context_lib".
 
 % [compile Ty P C] C is the clause for trans given by the lemma P : Ty
 func compile term, term -> prop.
@@ -9,9 +9,9 @@ compile (prod N T x\ prod _ (GL x) y\ prod _ (GR x y) z\ G x y z) P (pi x\ C x) 
     coq.mk-app P [x] P',
     compile (prod _ (GL x) y\ prod _ (GR x y) z\ G x y z) P' (C x).
 compile {{ lp:GL -> lp:GR -> lp:G }} P (trans G GL GR P) :- !,
-  GL = app L1, std.rev L1 [Y,X|_],
-  GR = app L2, std.rev L2 [Z,Y|_],
-  G  = app L3, std.rev L3 [Z,X|_].
+  sides GL X Y,
+  sides GR Y Z,
+  sides G X Z.
 compile T P C :-
   whd1 T T',
   compile T' P C.

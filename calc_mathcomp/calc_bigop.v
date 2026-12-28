@@ -43,3 +43,11 @@ Qed.
 
 From Calc Extra Dependency "calc_bigop.elpi" as calc_bigop.
 Elpi Accumulate relations.db File calc_bigop.
+
+(* The order on nat. x < y is x.+1 <= y: the lemmas about < go first *)
+Elpi add_transitivity leq_ltn_trans.
+Elpi add_transitivity ltn_leq_trans.
+Elpi add_transitivity leq_trans.
+
+Elpi add_inclusion eq_leq.
+Elpi add_inclusion ltnW.

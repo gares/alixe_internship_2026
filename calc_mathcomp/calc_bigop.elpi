@@ -1,7 +1,11 @@
-% Rules for the tactic context under the operators of MathComp: \big, map and
-% foldl. When the elements are in an eqType the side goals are proved for x \in L
+% MathComp: the order on nat and, for the tactic context, the operators \big, map
+% and foldl. When the elements are in an eqType the side goals are for x \in L
 
 accumulate "Calc/context_lib".
+
+% x < y is x.+1 <= y: this rule goes first
+relation-sides {{ is_true (leq (S lp:X) lp:Y) }} X Y.
+relation-sides {{ is_true (leq lp:X lp:Y) }} X Y.
 
 % [eqtype? T] T is the carrier of an eqType
 func eqtype? term.
