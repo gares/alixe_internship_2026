@@ -30,12 +30,12 @@ Qed.
 ## Files
 
 - `calc/`: the tactics, without MathComp (`calc.v`, opam package `rocq-calc`)
-  - `relations.db.elpi`: the predicates of the database `relations.db`, and what
-    is needed to add rules to it
+  - `relations.db.elpi`: the signature of the database `relations.db`
   - `add_transitivity.elpi`, `add_inclusion.elpi`: the commands that register
     relations
   - `step.elpi`: the tactic `step`
   - `context.elpi`, `context_tactic.elpi`: the rules and the tactic `context`
+  - `context_lib.elpi`: what is needed to write such rules
 - `calc_mathcomp/`: support for MathComp's `\big` operators, `map` and `foldl`
   (`calc_bigop.v` and `calc_bigop.elpi`, opam package `rocq-calc-mathcomp`)
 - `tests/`: examples (`test.v`)

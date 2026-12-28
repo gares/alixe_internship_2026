@@ -69,7 +69,10 @@ From Calc Extra Dependency "step.elpi" as step.
 From Calc Extra Dependency "context.elpi" as context.
 From Calc Extra Dependency "context_tactic.elpi" as context_tactic.
 
-Elpi Db relations.db lp:{{ accumulate "Calc/relations.db". }}.
+Elpi Db relations.db lp:{{
+  accumulate "Calc/relations.db".
+  accumulate "Calc/context_lib".
+}}.
 Elpi Accumulate relations.db File context.
 Elpi Accumulate relations.db lp:{{
   map-symbol {{:gref map}}.

@@ -1,6 +1,6 @@
 % The rules of step-by-context-aux that do not depend on a library
 
-accumulate "Calc/relations.db".
+accumulate "Calc/context_lib".
 
 step-by-context-aux X1 [in-pat 0 (fun _ _ F), Old] New H X2 P' N :-
   coq.typecheck X1 Ty ok,

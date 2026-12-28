@@ -1,7 +1,7 @@
 % Rules for the tactic context under the operators of MathComp: \big, map and
 % foldl. When the elements are in an eqType the side goals are proved for x \in L
 
-accumulate "Calc/relations.db".
+accumulate "Calc/context_lib".
 
 % [eqtype? T] T is the carrier of an eqType
 func eqtype? term.

@@ -1,7 +1,7 @@
 % The tactic context. Its arguments are, in this order, the patterns given
 % with [in ..], the term to replace and the new one.
 
-accumulate "Calc/relations.db".
+accumulate "Calc/context_lib".
 
 func parse-list list argument -> list pat.
 parse-list [] [].
