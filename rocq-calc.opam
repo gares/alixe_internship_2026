@@ -5,6 +5,7 @@ Tactics to write proofs as chains of equalities and inequalities (step), and to
 replace sub-terms also under binders (context). Implemented in Rocq-Elpi."""
 maintainer: ["Enrico Tassi"]
 authors: ["Alixe" "Enrico Tassi"]
+license: "MIT"
 homepage: "https://github.com/gares/alixe_internship_2026"
 bug-reports: "https://github.com/gares/alixe_internship_2026/issues"
 dev-repo: "git+https://github.com/gares/alixe_internship_2026.git"

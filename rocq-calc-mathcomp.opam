@@ -5,6 +5,7 @@ Extends the context tactic of rocq-calc to work under the big operators of
 MathComp, such as \\sum and \\prod."""
 maintainer: ["Enrico Tassi"]
 authors: ["Alixe" "Enrico Tassi"]
+license: "MIT"
 homepage: "https://github.com/gares/alixe_internship_2026"
 bug-reports: "https://github.com/gares/alixe_internship_2026/issues"
 dev-repo: "git+https://github.com/gares/alixe_internship_2026.git"
