@@ -12,7 +12,7 @@ For example:
 ```coq
 From elpi Require Import elpi.
 From mathcomp Require Import all_ssreflect.
-From Calc Require Import calc_no_math_comp calc.
+From Calc Require Import calc calc_bigop.
 
 Goal forall n,
   \sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = 3 * \sum_(0 <= i < n) (1 + i).
@@ -29,9 +29,13 @@ Qed.
 
 ## Files
 
-- `calc_no_math_comp.v`: the tactics, without MathComp
-- `calc.v`: support for MathComp's `\big` operators
-- `test.v`: examples
+- `calc/`: the tactics, without MathComp (`calc.v`, opam package `rocq-calc`)
+- `calc_mathcomp/`: support for MathComp's `\big` operators (`calc_bigop.v`, opam
+  package `rocq-calc-mathcomp`)
+- `tests/`: examples (`test.v`)
+
+Each directory has its own `_RocqProject`. Without MathComp, use
+`From Calc Require Import calc.`
 
 ## Building
 
@@ -43,7 +47,16 @@ make
 ```
 
 This uses the `rocq` in your `PATH`. To use another opam switch, run
-`make SWITCH=name`, or write `SWITCH = name` in `Makefile.local`.
+`make SWITCH=name`, or write `SWITCH = name` in `Makefile.local`. Use `make calc`
+to build only the part that does not need MathComp.
+
+To install the opam packages from a clone of this repository:
+
+```
+opam pin add -n rocq-calc.dev .
+opam pin add -n rocq-calc-mathcomp.dev .
+opam install rocq-calc rocq-calc-mathcomp
+```
 
 ## Syntax
 
@@ -147,7 +160,7 @@ makes this possible:
 context a + b = c + d.
 ```
 
-The new notations are in a comment at the end of `calc_no_math_comp.v`. They do
+The new notations are in a comment at the end of `calc/calc.v`. They do
 not work with Rocq 9.3. When moving to 9.4, use them to replace the current
 `context` notations; existing scripts keep working.
 

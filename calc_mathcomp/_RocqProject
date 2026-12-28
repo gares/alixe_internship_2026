@@ -1,0 +1,4 @@
+-Q ../calc Calc
+-Q . Calc
+
+calc_bigop.v

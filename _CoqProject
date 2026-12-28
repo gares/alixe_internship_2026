@@ -1,5 +1,0 @@
--R . Calc
-
-calc_no_math_comp.v
-calc.v
-test.v

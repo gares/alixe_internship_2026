@@ -1,0 +1,18 @@
+opam-version: "2.0"
+synopsis: "Tactics to write calculational proofs in Rocq"
+description: """
+Tactics to write proofs as chains of equalities and inequalities (step), and to
+replace sub-terms also under binders (context). Implemented in Rocq-Elpi."""
+maintainer: ["Enrico Tassi"]
+authors: ["Alixe" "Enrico Tassi"]
+homepage: "https://github.com/gares/alixe_internship_2026"
+bug-reports: "https://github.com/gares/alixe_internship_2026/issues"
+dev-repo: "git+https://github.com/gares/alixe_internship_2026.git"
+tags: ["logpath:Calc"]
+depends: [
+  "rocq-core" {>= "9.3"}
+  "rocq-stdlib"
+  "rocq-elpi" {>= "3.7.0"}
+]
+build: [make "-j%{jobs}%" "build-calc"]
+install: [make "install-calc"]

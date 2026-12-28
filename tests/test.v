@@ -2,8 +2,7 @@ From Stdlib Require Import Arith.
 From Stdlib Require Import List.
 From elpi Require Import elpi.
 From mathcomp Require Import all_ssreflect.
-Require Import calc_no_math_comp.
-Require Import calc.
+From Calc Require Import calc calc_bigop.
 
 Elpi Command say.
 Elpi Accumulate lp:{{

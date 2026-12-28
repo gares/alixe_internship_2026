@@ -1,0 +1,5 @@
+-Q ../calc Calc
+-Q ../calc_mathcomp Calc
+-Q . CalcTests
+
+test.v

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  opam:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - mathcomp/mathcomp:2.6.0-rocq-prover-9.3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rocq-community/docker-coq-action@v1
+        with:
+          custom_image: ${{ matrix.image }}
+          custom_script: |
+            startGroup "Install dependencies"
+              sudo chown -R "$(id -u):$(id -g)" .
+              opam pin add -n -y -k path rocq-calc.dev .
+              opam pin add -n -y -k path rocq-calc-mathcomp.dev .
+              opam update -y
+              opam install -y -j 2 --deps-only rocq-calc rocq-calc-mathcomp
+            endGroup
+            startGroup "Build, test and install"
+              opam install -y -v -j 2 --with-test rocq-calc rocq-calc-mathcomp
+              opam list
+            endGroup
+      - name: Restore permissions
+        if: ${{ always() }}
+        run: sudo chown -R "$(id -u):$(id -g)" .
