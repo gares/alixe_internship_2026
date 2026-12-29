@@ -1,8 +1,9 @@
 # Included by Makefile.coq. Rocq only tracks the .elpi files named in the .v file
 calc_bigop.vo : $(wildcard *.elpi)
 
-# When building from the sources rocq-calc is in ../calc, not in a package
-ifneq ($(wildcard ../calc),)
+# When building from the root rocq-calc is in ../calc, not in a package. The opam
+# package must not see ../calc: its files are there, but they are not compiled.
+ifdef CALC_FROM_SOURCES
 COQLIBS         := $(COQMF_COQLIBS) -Q ../calc Calc
 COQLIBS_NOML    := $(COQMF_COQLIBS_NOML) -Q ../calc Calc
 CMDLINE_COQLIBS := $(COQMF_CMDLINE_COQLIBS) -Q ../calc Calc

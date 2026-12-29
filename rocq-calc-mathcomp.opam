@@ -1,7 +1,7 @@
 opam-version: "2.0"
 synopsis: "Calculational proofs in Rocq: support for MathComp's big operators"
 description: """
-Extends the rewrite steps of the tactic calc of rocq-calc to work under the
+Extends the rewrite steps of the tactic calc to work under the
 big operators of MathComp, such as \\sum and \\prod, and under its map and
 foldl."""
 maintainer: ["Enrico Tassi"]
@@ -15,10 +15,6 @@ depends: [
   "rocq-calc" {= version}
   "rocq-mathcomp-boot" {>= "2.6.0"}
 ]
-build: [
-  # use the installed rocq-calc, not the sources in this repository
-  ["rm" "-rf" "calc"]
-  [make "-j%{jobs}%" "build-calc_mathcomp"]
-]
+build: [make "-j%{jobs}%" "build-calc_mathcomp"]
 run-test: [make "-j%{jobs}%" "build-tests"]
 install: [make "install-calc_mathcomp"]
