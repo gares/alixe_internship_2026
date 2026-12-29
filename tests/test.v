@@ -56,7 +56,7 @@ calc: _ (a + b) = (b + a) by rw addnC.
 by rw addnC.
 Qed.
 
-(* The last step leaves no other goal, if it is the goal or it implies it *)
+(* The last transitivity step leaves no other goal, if it implies the goal *)
 Goal forall a b c, a = b -> b < c -> a <= c.
 Proof.
 move=> a b c eq_ab lt_bc.
@@ -508,7 +508,7 @@ calc i: _ (n - i + i) = n.
 by rw sum_nat_const card_ord.
 Qed.
 
-(* An intermediate fact, used in one step of the chain *)
+(* An intermediate fact, used in one transitivity step *)
 Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
 Proof.
 have sum_rev: \sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i).

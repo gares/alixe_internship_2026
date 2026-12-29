@@ -1,8 +1,8 @@
 opam-version: "2.0"
 synopsis: "Tactics to write calculational proofs in Rocq"
 description: """
-Tactics to write proofs as chains of equalities and inequalities (step), and to
-replace sub-terms also under binders (context). Implemented in Rocq-Elpi."""
+The tactic calc writes proofs as chains of equalities and inequalities, with
+transitivity steps and rewrite steps, also under binders. Implemented in Rocq-Elpi."""
 maintainer: ["Enrico Tassi"]
 authors: ["Alixe" "Enrico Tassi"]
 license: "MIT"

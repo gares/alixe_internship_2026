@@ -4,7 +4,7 @@
 % when these are not the last two arguments of R, see sides in calc.elpi
 pred relation-sides term -> term, term.
 
-%%% steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% transitivity steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % [trans G GL GR P] P proves transitivity: P : GL -> GR -> G, where
 % G = R x z, GL = R1 x y and GR = R2 y z. See Elpi add_transitivity.
@@ -14,7 +14,7 @@ pred trans term -> term, term, term.
 % G = R x y. See Elpi add_inclusion.
 pred incl -> term, term, term.
 
-%%% replacement %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% rewrite steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % The constants convertible to the map of Corelib.
 pred map-symbol gref.

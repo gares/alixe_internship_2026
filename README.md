@@ -5,8 +5,9 @@ A tactic to write proofs as chains of (in)equalities, implemented in
 
 The tactic `calc` does two things:
 
-- `calc: (_ = t)` makes one step of a chain, by transitivity;
-- `calc i: _ (a) = (b)` replaces a sub-term, also under a binder for `i` such as `\sum`.
+- `calc: (_ = t)` is a transitivity step of a chain;
+- `calc i: _ (a) = (b)` is a rewrite step: it replaces a sub-term, also under a
+  binder for `i` such as `\sum`.
 
 It works well with the `have` of ssreflect, which states an intermediate fact. For
 example:
@@ -106,7 +107,7 @@ Side goals come first and the main goal comes last. Every form can be followed b
 `by tac` or `by []`: then the side goals are solved by the `by` of ssreflect, and only
 the main goal is left.
 
-### A step: `calc: (_ R t)`
+### Transitivity steps: `calc: (_ R t)`
 
 `_` stands for the current left-hand side, `lhs`, which can also be written in full.
 `calc: (_ R t)` asks to prove `lhs R t`, then continues with `t` as the left-hand side.
@@ -128,7 +129,7 @@ loaded. To register other relations, use `Elpi add_transitivity lemma` and
 two sides of the relation are not its last arguments, add a rule to
 `relation-sides`, as in [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi).
 
-### A replacement: `calc PATTERNS NAMES: _ (a) = (b)`
+### Rewrite steps: `calc PATTERNS NAMES: _ (a) = (b)`
 
 Here `_` stands for what is around `a`: all the occurrences of `a` in the left-hand
 side of the goal are replaced by `b`. `a` can contain `_`. There is one side goal

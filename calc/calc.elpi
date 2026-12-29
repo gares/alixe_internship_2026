@@ -14,23 +14,27 @@ func sides term -> term, term.
 sides R X Y :- relation-sides R X Y, !.
 sides (app L) X Y :- std.rev L [Y,X|_].
 
+% [diagnostic->string D S] S is the error message in D
 func diagnostic->string diagnostic -> string.
 diagnostic->string (error S) S :- !.
 diagnostic->string ok "unknown error".
 
-% [transform-proof N X P P'] P' is P, or reflexivity if nothing is replaced
-func transform-proof int, term, term -> term.
-transform-proof 0 X _ {{ Logic.eq_refl lp:X }} :- !.
-transform-proof _ _ P P.
+% [optimize-proof N X P P'] P proves X = Y, where Y is X with N occurrences replaced.
+% If N is 0 then Y is X, and P' is just reflexivity. Otherwise P' is P.
+func optimize-proof int, term, term -> term.
+optimize-proof 0 X _ {{ Logic.eq_refl lp:X }} :- !.
+optimize-proof _ _ P P.
 
-% [instantiate-replacement Nx X Pats New Pats' New'] when going under the
-% binder for X, of name Nx, replace by X the variable of the same name in the
-% terms of the user
-pred instantiate-replacement name, term, list pat, pat -> list pat, pat.
-instantiate-replacement Nx X Pats New Pats' New' :-
+% [instantiate-rewrite-step Nx X Pats New Pats' New'] the user writes i in a term
+% to talk about the variable bound by \sum_(i < n). When we enter the \sum, Nx is
+% the name i and X is the variable: Pats' and New' are Pats and New with X for i.
+pred instantiate-rewrite-step name, term, list pat, pat -> list pat, pat.
+instantiate-rewrite-step Nx X Pats New Pats' New' :-
   instantiate Nx X New New',
   std.map Pats (instantiate Nx X) Pats'.
 
+% [instantiate Nx X P P'] the same for a single term P. If P does not use the
+% variable of name Nx, then P' is P.
 pred instantiate name, term, pat -> pat.
 instantiate _ _ (pat 0 T) (pat 0 T).
 instantiate _ _ (in-pat 0 T) (in-pat 0 T).
@@ -41,6 +45,9 @@ instantiate Nx X (in-pat N (fun Ny Ty F)) (in-pat M (fun Ny Ty F1)) :-
   @pi-decl Ny Ty y\ instantiate Nx X (pat N (F y)) (pat M (F1 y)).
 instantiate _ _ P P.
 
+% [remove-binder-for Nx X F F'] F starts with one fun for each variable the user
+% wrote: F' is F without the fun of name Nx, and with X in place of its variable.
+% It fails if no fun has that name.
 pred remove-binder-for name, term, term -> term.
 remove-binder-for Nx X (fun Ny _ F) (F X) :-
   coq.name->id Nx ID,
@@ -78,27 +85,27 @@ func hyp-type term -> term.
 hyp-type T T' :-
   std.assert-ok! (coq.elaborate-ty-skeleton T _ T') "calc: ill-typed hypothesis".
 
-%%% a step of a chain %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% transitivity steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% [last-step G GL P] P : G ends the chain, since GL is G or implies it. The only
-% goal for the user is GL. Both have the same right hand side, which is not _
-% since that would be the same as any other.
-pred last-step term, term -> term.
-last-step G GL {{ calc.last_step _ _ }} :-
+% [last-transitivity-step G GL P] P : G ends the chain, since GL is G or implies
+% it. The only goal for the user is GL. Both have the same right hand side, which
+% is not _ since that would be the same as any other.
+pred last-transitivity-step term, term -> term.
+last-transitivity-step G GL {{ calc.chainEnd _ _ }} :-
   same-rhs G GL,
   G = GL.
-last-step G GL {{ calc.last_step (lp:IF _) _ }} :-
+last-transitivity-step G GL {{ calc.chainEnd (lp:IF _) _ }} :-
   same-rhs G GL,
   incl GL G IF.
 
-% [step G GL P] P : G is a transitivity step whose first premise is GL
-pred step term, term -> term.
+% [transitivity-step G GL P] P : G is a transitivity step with first premise GL
+pred transitivity-step term, term -> term.
 
 % Directly apply one transitivity rule
-step G GL {{ lp:TF _ _ }} :-
+transitivity-step G GL {{ lp:TF _ _ }} :-
   trans G GL _ TF.
 
-step G GL {{ lp:TF (lp:IF _) _ }} :-
+transitivity-step G GL {{ lp:TF (lp:IF _) _ }} :-
   incl GL I IF,
   trans G I _ TF.
 
@@ -120,30 +127,31 @@ func use-goal-lhs term, term.
 use-goal-lhs G GL :- sides GL X _, var X, sides G X _, !.
 use-goal-lhs _ _.
 
-% [step-proof G F P] P : G is a step, or the last one, with first premise F
-func step-proof term, term -> term.
-step-proof G F P :-
+% [transitivity-step-proof G F P] P : G is a transitivity step, or the last
+% one, with first premise F
+func transitivity-step-proof term, term -> term.
+transitivity-step-proof G F P :-
   std.once (
-    (premise F GL, use-goal-lhs G GL, last-step G GL P) ;
-    (premise F GL, use-goal-lhs G GL, step G GL P)), !.
-step-proof G F _ :-
+    (premise F GL, use-goal-lhs G GL, last-transitivity-step G GL P) ;
+    (premise F GL, use-goal-lhs G GL, transitivity-step G GL P)), !.
+transitivity-step-proof G F _ :-
   coq.ltac.fail _ "calc: no lemma to prove" {coq.term->string G} "from"
     {coq.term->string F} "(see Elpi add_transitivity and Elpi add_inclusion)".
 
-%%% the replacement of a term inside another one %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% rewrite steps: inside a term %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % In C the position of X is marked, since the elaboration gives new holes
 replace-in X1 [in-pat 0 (fun Nx _ C)|Pats] New H X2 P' N :-
   coq.typecheck X1 Ty ok,
-  coq.elaborate-skeleton (C {{ calc.context_position _ }}) Ty C' ok,
-  (pi x\ (pi A T\ copy {{ @calc.context_position lp:A lp:T }} x :- !) ==> copy C' (F x)),
+  coq.elaborate-skeleton (C {{ calc.rewrite_position _ }}) Ty C' ok,
+  (pi x\ (pi A T\ copy {{ @calc.rewrite_position lp:A lp:T }} x :- !) ==> copy C' (F x)),
   X1 = F T1,
   not (var T1),
   replace-in T1 Pats New H T2 P N,
   N > 0,
   X2 = F T2,
   coq.typecheck T1 Tx ok,
-  transform-proof N X1 {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P'.
+  optimize-proof N X1 {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P'.
 
 replace-in X1 [pat 0 Old] (pat 0 New) H New' H 1 :-
   coq.typecheck X1 Ty ok,
@@ -164,10 +172,10 @@ replace-in (app [fun Nx Tx F1,X1|L1] as X) Pats New H
                     (app [fun Nx Tx F2,X2|L2]) P' N :-
   replace-in X1 Pats New H X2 PX NX,
   (@pi-decl Nx Tx x\
-    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
+    instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
     replace-in (app [F1 x|L1]) (Pats1 x) (New1 x) _ (app [F2 x|L2]) (PF x) NF),
   N is NF + NX,
-  transform-proof N X {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P'.
+  optimize-proof N X {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P'.
 
 replace-in (app [F1|L1] as X) Pats New _ _ _ _ :-
   explain,
@@ -179,7 +187,7 @@ replace-in (app [F1|L1] as X) Pats New _ _ _ _ :-
 replace-in (app [F1|L1] as X1) Pats New H (app [F2|L2]) P' N :-
   app-rewrite F1 {std.rev L1} Pats New H F2 L2R P N,
   std.rev L2R L2,
-  transform-proof N X1 P P'.
+  optimize-proof N X1 P P'.
 
 replace-in X _ _ _ X {{ Logic.eq_refl lp:X }} 0 :- name X.
 replace-in (global _ as C) _ _ _ C {{ @Logic.eq_refl Type lp:C }} 0 :-
@@ -196,7 +204,7 @@ replace-in X _ _ _ X {{ Logic.eq_refl lp:X }} 0.
 pred replaceable term, list pat, pat.
 replaceable (fun Nx Tx F) Pats New :- !,
   @pi-decl Nx Tx x\ sigma Pats' New'\
-    instantiate-replacement Nx x Pats New Pats' New',
+    instantiate-rewrite-step Nx x Pats New Pats' New',
     replaceable (F x) Pats' New'.
 replaceable X Pats New :-
   replace-in X Pats New _ _ _ N, !,
@@ -220,7 +228,7 @@ app-rewrite F1 [X1|L1] Pats New H F2 [X2|L2] P' N :-
   replace-in X1 Pats New H X2 PX NX,
   app-rewrite F1 L1 Pats New H F2 L2 PF NF,
   N is NX + NF,
-  transform-proof N (app [F1|{std.rev [X1|L1]}]) {{ calc.f_equal_equal lp:PF lp:PX }} P'.
+  optimize-proof N (app [F1|{std.rev [X1|L1]}]) {{ calc.f_equal_equal lp:PF lp:PX }} P'.
 
 %%% the operators of Corelib %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -229,13 +237,13 @@ under-operator (app [global Map,A,B,fun Nx Tx F1,L1] as X) Pats New H
   map-symbol Map,
   replace-in L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
-    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
+    instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
     hyp-type {{ calc.In lp:x lp:L1 }} (Th x),
     hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
       replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
   N is NL + NF,
-  transform-proof N X {{ calc.map_equal lp:PL lp:{{
+  optimize-proof N X {{ calc.map_equal lp:PL lp:{{
     fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
 
 under-operator (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] as X) Pats New H
@@ -244,17 +252,17 @@ under-operator (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] a
   replace-in L1 Pats New H L2 PL NL,
   replace-in I1 Pats New H I2 PI NI,
   (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
-    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    instantiate-replacement Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
+    instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
+    instantiate-rewrite-step Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
     hyp-type {{ calc.In lp:y lp:L1 }} (Th y),
     hyp-name range Ny (Th y) Nh,
     @pi-decl Nh (Th y) h\
       replace-in (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),
   N is NL + NI + NF,
-  transform-proof N X {{ calc.fold_equal lp:PL lp:PI lp:{{
+  optimize-proof N X {{ calc.fold_equal lp:PL lp:PI lp:{{
     fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h }} }} P'.
 
-%%% the replacement in the left hand side of the goal %%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% rewrite steps: in the left hand side of the goal %%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % [preserve-bound-variables T T'] T' is T where bound variables have the name
 % they are printed with, that is the one used in the terms of the user
@@ -310,6 +318,7 @@ pats->string [P] S :- !, pat->string P S.
 pats->string [P|PS] S :-
   S is {pats->string PS} ^ " inside " ^ {pat->string P}.
 
+% [pat->string P S] S describes P, as (t) or as X in (t)
 func pat->string pat -> string.
 pat->string (pat N T) S :- S is "(" ^ {body->string N T} ^ ")".
 pat->string (in-pat N (fun Nx _ _ as T)) S :-
@@ -329,6 +338,8 @@ body->string N (fun Nx Ty F) S :-
 % names are given as terms, so that _ is accepted. The term _ (A) = (B) can be
 % given as A and B, see the notations in calc.v.
 
+% [parse-patterns Args Pats] Pats are the patterns in Args: [in t] is given as the
+% term t, and [in X in t] as the string X followed by t, where X is a free variable
 func parse-patterns list argument -> list pat.
 parse-patterns [] [].
 parse-patterns [open-trm N T|L] [pat N T|Pats] :-
@@ -339,11 +350,14 @@ parse-patterns [str X,open-trm N F|L] [in-pat M (fun Nx _ F')|Pats] :-
   @pi-decl Nx _ x\
     std.once (instantiate Nx x (pat N F) (pat M (F' x))).
 
-% [parse-term L A B] L is the term _ A = B, that asks to replace A by B
-pred parse-term list argument -> pat, pat.
-parse-term [open-trm N A,open-trm M B] (pat N A) (pat M B).
-parse-term [open-trm N T] (pat N A) (pat N B) :- parse-equation N T A B.
+% [is-rewrite-step? L A B] L is the term _ A = B, the rewrite step that replaces A
+% by B. It fails if L is any other term, such as a transitivity step.
+pred is-rewrite-step? list argument -> pat, pat.
+is-rewrite-step? [open-trm N A,open-trm M B] (pat N A) (pat M B).
+is-rewrite-step? [open-trm N T] (pat N A) (pat N B) :- parse-equation N T A B.
 
+% [parse-equation N T A B] T is the term _ A = B under N abstractions, that are kept
+% in A and in B. It fails if T has another form.
 pred parse-equation int, term -> term, term.
 parse-equation 0 {{ lp:L = lp:B }} A B :- !, applied-hole L [A].
 parse-equation N (fun Nx Tx F) (fun Nx Tx A) (fun Nx Tx B) :-
@@ -367,6 +381,7 @@ free-variables (pat N T) L :- abstractions N T L.
 free-variables (in-pat N (fun Nx Tx F)) L :-
   @pi-decl Nx Tx x\ abstractions N (F x) L.
 
+% [abstractions N T L] L are the names of the first N abstractions of T
 func abstractions int, term -> list string.
 abstractions 0 _ [] :- !.
 abstractions N (fun Nx Tx F) [ID|L] :-
@@ -400,6 +415,8 @@ func hyp-names list string, list string -> list string, list string.
 hyp-names [N|L] Vars [N|Hs] R :- not (std.mem! Vars N), !, hyp-names L Vars Hs R.
 hyp-names L _ [] L.
 
+% [given-names X Hs Cs] Cs are the clauses for given-name when the variable X is
+% followed by the names Hs: at most two, the first one for the range
 func given-names string, list string -> list prop.
 given-names _ [] [] :- !.
 given-names X [R] Cs :- !, given-name-for X range R Cs.
@@ -411,10 +428,13 @@ given-names X _ _ :-
   coq.ltac.fail _ "calc: too many names after" X
     "(one for its range and one for its filter)".
 
+% [given-name-for X K N Cs] Cs is the clause saying that N is the name of the
+% hypothesis K on X. There is none if N is _, and a fresh name is then used.
 func given-name-for string, hyp-kind, string -> list prop.
 given-name-for _ _ "_" [] :- !.
 given-name-for X K N [given-name X K N].
 
+% [check-listed Vars Names] all the variables Vars are in Names, or it is an error
 func check-listed list string, list string.
 check-listed Vars Names :-
   std.forall Vars (x\
@@ -428,6 +448,8 @@ split-args [A|Args] [A|L] R :- split-args Args L R.
 
 %%% the tactic %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+% [calc-goal G GL] solves G, whose arguments are the ones given to the tactic. GL
+% are the new goals: first the side goals and then the main one.
 func calc-goal goal -> list sealed-goal.
 calc-goal (goal _ _ E0 _ Args as G) GL :-
   split-args Args ArgsPats Args1,
@@ -438,8 +460,11 @@ calc-goal (goal _ _ E0 _ Args as G) GL :-
     coq.elaborate-skeleton P E0 _ D,
     coq.ltac.fail _ "calc: the proof does not typecheck:" {diagnostic->string D}).
 
+% [calc-proof ArgsPats Names Term G P] P : G, with a hole for each new goal, is a
+% rewrite step if Term is _ A = B, and a transitivity step otherwise. In the
+% latter case there can be no patterns and no names.
 func calc-proof list argument, list string, list argument, term -> term.
-calc-proof ArgsPats Names Term E0 P :- parse-term Term Old New, !,
+calc-proof ArgsPats Names Term E0 P :- is-rewrite-step? Term Old New, !,
   parse-patterns ArgsPats Pats0,
   std.append Pats0 [Old] Pats,
   std.map [New|Pats] free-variables VarsL,
@@ -450,7 +475,7 @@ calc-proof ArgsPats Names Term E0 P :- parse-term Term Old New, !,
   Cs ==> replace-lhs E Pats New P.
 calc-proof _ _ [open-trm N T] _ _ :- wrong-equation? N T, !,
   coq.ltac.fail _ "calc: the term to replace should be given as _ (a) = (b)".
-calc-proof [] [] [open-trm 0 T] E P :- !, step-proof E T P.
+calc-proof [] [] [open-trm 0 T] E P :- !, transitivity-step-proof E T P.
 calc-proof [] [] [open-trm N T] _ _ :- !,
   coq.ltac.fail _ "calc: unknown variables:"
     {std.string.concat " " {abstractions N T}}.
@@ -474,6 +499,8 @@ trans-clause T P C :-
   whd1 T T',
   trans-clause T' P C.
 
+% [add-transitivity Args] the command add_transitivity: adds to the database the
+% clause for trans given by the lemma whose name is in Args
 func add-transitivity list argument.
 add-transitivity [str Lemma] :- !,
   coq.env.global {coq.locate Lemma} P,
@@ -485,24 +512,26 @@ add-transitivity [str Lemma] :- !,
   coq.elpi.accumulate _ "relations.db" (clause _ _ C).
 add-transitivity _ :- coq.error "Usage: Elpi add_transitivity lemma-name".
 
-% [incl-clause Ty P C] C is the clause for incl given by the lemma P : Ty
-func incl-clause term, term -> prop.
-incl-clause (prod N T x\ prod _ (GL x) y\ G x y) P (pi x\ C x) :- !,
+% [mk-inclusion-clause Ty P C] C is the clause for incl given by the lemma P : Ty
+func mk-inclusion-clause term, term -> prop.
+mk-inclusion-clause (prod N T x\ prod _ (GL x) y\ G x y) P (pi x\ C x) :- !,
   @pi-decl N T x\ sigma P'\
     coq.mk-app P [x] P',
-    incl-clause (prod _ (GL x) y\ G x y) P' (C x).
-incl-clause {{ lp:GL -> lp:G }} P (incl GL G P) :- !,
+    mk-inclusion-clause (prod _ (GL x) y\ G x y) P' (C x).
+mk-inclusion-clause {{ lp:GL -> lp:G }} P (incl GL G P) :- !,
   sides GL X Y,
   sides G X Y.
-incl-clause T P C :-
+mk-inclusion-clause T P C :-
   whd1 T T',
-  incl-clause T' P C.
+  mk-inclusion-clause T' P C.
 
+% [add-inclusion Args] the command add_inclusion: adds to the database the clause
+% for incl given by the lemma whose name is in Args
 func add-inclusion list argument.
 add-inclusion [str Lemma] :- !,
   coq.env.global {coq.locate Lemma} P,
   coq.typecheck P Ty ok,
-  if (incl-clause Ty P C) true (
+  if (mk-inclusion-clause Ty P C) true (
     coq.error "add_inclusion: the statement of" Lemma "is" {coq.term->string Ty}
       "but it should be of the form forall .., x R1 y -> x R y"
       "where each relation is applied to x and y as last arguments"),

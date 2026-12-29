@@ -63,11 +63,12 @@ by apply: IHl => y l1y; apply: eqfg; right.
 Qed.
 
 (* Marks the position of X in the pattern [in X in C], see calc.elpi *)
-Definition context_position [A : Type] (x : A) := x.
+Definition rewrite_position [A : Type] (x : A) := x.
 
-(* The proof of the last step of a chain, see main_goal *)
+(* The proof of a transitivity step that ends a chain, see main_goal and the   *)
+(* rules for last-transitivity-step in calc.elpi                               *)
 Definition chain_over := True.
-Definition last_step [P : Prop] (proofP : P) (_ : chain_over) : P := proofP.
+Definition chainEnd [P : Prop] (proofP : P) (_ : chain_over) : P := proofP.
 
 (* The code is in the .elpi files *)
 From Calc Extra Dependency "calc.elpi" as calc_code.
@@ -99,12 +100,13 @@ Elpi Accumulate Db relations.db.
 Elpi Accumulate lp:{{ solve G GL :- calc-goal G GL. }}.
 
 (* NOTATIONS                                                                   *)
-(* calc PATTERNS NAMES: TERM, where TERM is a step, as (_ = t), or it is       *)
-(* _ (a) = (b). The latter is also parsed without parentheses around it. The   *)
-(* side goals come first: "by tac" is the by of ssreflect on each of them.     *)
-(* Since [] is not a tactic, "by []" needs its own notation. The names are     *)
-(* parsed as terms, since ident does not accept _. The notations without names *)
-(* cannot be merged with the ones with names, or "calc: _" does not parse.     *)
+(* calc PATTERNS NAMES: TERM, where TERM is a transitivity step, as (_ = t),   *)
+(* or a rewrite step, as _ (a) = (b). The latter is also parsed with           *)
+(* parentheses around it. The side goals come first: "by tac" is the by of     *)
+(* ssreflect on each of them. Since [] is not a tactic, "by []" needs its own  *)
+(* notation. The names are parsed as terms, since ident does not accept _. The *)
+(* notations without names cannot be merged with the ones with names, or       *)
+(* "calc: _" does not parse.                                                   *)
 
 (* TODO Rocq 9.4: replace uconstr(t) by uconstr200(t) in the first two groups, *)
 (* use it also after the patterns, and remove the notations for                *)

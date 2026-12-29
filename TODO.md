@@ -87,5 +87,5 @@
 ## Syntax
 
 24. [x] A single tactic `calc` in place of `step:` and `context:`. `calc: (_ = t)` is a
-      step and `calc [in p] i Hr Hf: _ (a) = (b)` a replacement, where the bound
-      variables, matched by name, are followed by the names of their hypotheses.
+      transitivity step and `calc [in p] i Hr Hf: _ (a) = (b)` a rewrite step, where
+      the bound variables, matched by name, are followed by the names of their hypotheses.
