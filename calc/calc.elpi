@@ -22,11 +22,11 @@ func conclude list bool, term, term -> term, bool.
 conclude Ds _ P P tt :- std.mem! Ds tt, !.
 conclude _ X _ {{ Logic.eq_refl lp:X }} ff.
 
-% [instantiate-rewrite-step Nx X LHS RHS LHS' RHS'] the user writes i in a term
+% [instantiate-bound-var Nx X LHS RHS LHS' RHS'] the user writes i in a term
 % to talk about the variable bound by \sum_(i < n). When we enter the \sum, Nx is
 % the name i and X is the variable: LHS' and RHS' are LHS and RHS with X for i.
-pred instantiate-rewrite-step name, term, list pat, pat -> list pat, pat.
-instantiate-rewrite-step Nx X LHS RHS LHS' RHS' :-
+pred instantiate-bound-var name, term, list pat, pat -> list pat, pat.
+instantiate-bound-var Nx X LHS RHS LHS' RHS' :-
   instantiate Nx X RHS RHS',
   std.map LHS (instantiate Nx X) LHS'.
 
@@ -189,7 +189,7 @@ replace
 :-
   replace X1 LHS RHS E X2 PX DX,
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
     replace (app [F1 x|L1]) (LHS1 x) (RHS1 x) _ (app [F2 x|L2]) (PF x) DF),
   conclude [DF, DX] X {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P' D.
 
@@ -220,7 +220,7 @@ replace X _ _ _ X {{ Logic.eq_refl lp:X }} ff.
 pred replaceable term, list pat, pat.
 replaceable (fun Nx Tx F) LHS RHS :- !,
   @pi-decl Nx Tx x\ sigma LHS' RHS'\
-    instantiate-rewrite-step Nx x LHS RHS LHS' RHS',
+    instantiate-bound-var Nx x LHS RHS LHS' RHS',
     replaceable (F x) LHS' RHS'.
 replaceable X LHS RHS :-
   replace X LHS RHS _ _ _ D, !,

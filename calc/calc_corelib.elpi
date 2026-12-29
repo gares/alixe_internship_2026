@@ -12,7 +12,7 @@ replace-bigop
 :-
   replace L1 LHS RHS E L2 PL DL,
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
     mk-hyp range Nx {{ calc.In lp:x lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
@@ -28,8 +28,8 @@ replace-bigop
   replace L1 LHS RHS E L2 PL DL,
   replace I1 LHS RHS E I2 PI DI,
   (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
-    instantiate-rewrite-step Nx x LHS RHS (LHS1 x) (RHS1 x),
-    instantiate-rewrite-step Ny y (LHS1 x) (RHS1 x) (LHS2 x y) (RHS2 x y),
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Ny y (LHS1 x) (RHS1 x) (LHS2 x y) (RHS2 x y),
     mk-hyp range Ny {{ calc.In lp:y lp:L1 }} Nh (Th y),
     @pi-decl Nh (Th y) h\
       replace (F1 x y) (LHS2 x y) (RHS2 x y) _ (F2 x y) (PF x y h) DF),

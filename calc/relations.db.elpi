@@ -45,6 +45,6 @@ symb in-pat : int -> term -> pat. % [in X in t]: fun X comes first, not counted
 % - D is tt if something was replaced, and ff if T' is T
 % A rule calls replace, that has the same arguments, on each argument of the
 % operator. To go under the binder of the function it first puts the bound variable
-% in LHS and RHS, with instantiate-rewrite-step, and it passes _ for E, since the
+% in LHS and RHS, with instantiate-bound-var, and it passes _ for E, since the
 % proof can depend on that variable. See calc_corelib.elpi for an example.
 pred replace-bigop term, list pat, pat, term -> term, term, bool.

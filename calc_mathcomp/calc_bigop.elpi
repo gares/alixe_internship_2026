@@ -21,7 +21,7 @@ replace-bigop
   eqtype? A,
   replace L1 LHS RHS E L2 PL DL,
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
     mk-hyp range Nx {{ lp:x \in lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
@@ -47,8 +47,8 @@ replace-bigop
   replace I1 LHS RHS E I2 PI DI,
   replace L1 LHS RHS E L2 PL DL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
-    instantiate-rewrite-step Nz z LHS RHS (LHS1 z) (RHS1 z),
-    instantiate-rewrite-step Nx x (LHS1 z) (RHS1 z) (LHS2 z x) (RHS2 z x),
+    instantiate-bound-var Nz z LHS RHS (LHS1 z) (RHS1 z),
+    instantiate-bound-var Nx x (LHS1 z) (RHS1 z) (LHS2 z x) (RHS2 z x),
     mk-hyp range Nx {{ lp:x \in lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (F1 z x) (LHS2 z x) (RHS2 z x) _ (F2 z x) (PF z x h) DF),
@@ -65,8 +65,8 @@ replace-bigop
   replace I1 LHS RHS E I2 PI DI,
   replace L1 LHS RHS E L2 PL DL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
-    instantiate-rewrite-step Nz z LHS RHS (LHS1 z) (RHS1 z),
-    instantiate-rewrite-step Nx x (LHS1 z) (RHS1 z) (LHS2 z x) (RHS2 z x),
+    instantiate-bound-var Nz z LHS RHS (LHS1 z) (RHS1 z),
+    instantiate-bound-var Nx x (LHS1 z) (RHS1 z) (LHS2 z x) (RHS2 z x),
     replace (F1 z x) (LHS2 z x) (RHS2 z x) _ (F2 z x) (PF z x) DF),
   P = app [{{ @eq_foldl }}, A, R,
     (fun Nz Tz z\ fun Nx Tx x\ F1 z x), (fun Nz Tz z\ fun Nx Tx x\ F2 z x),
@@ -85,7 +85,7 @@ replace-bigop
 :-
   eqtype? A,
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
     mk-hyp range Nx {{ lp:x \in lp:L }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
@@ -102,7 +102,7 @@ replace-bigop
 :-
   eqtype? A,
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
     mk-hyp range Nx {{ lp:x \in lp:L }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (C1 x) (LHS1 x) (RHS1 x) _ (C2 x) (PC x h) DC,
@@ -123,7 +123,7 @@ replace-bigop
     app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F2 x]]) P' D
 :-
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
     replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x) DF),
   P = app [{{ @eq_bigr_no_pred }}, R, Idx, Op, A, L, fun Nx Tx F1, fun Nx Tx F2,
     fun Nx Tx PF],
@@ -137,7 +137,7 @@ replace-bigop
     app [{{ @BigBody }}, R, Tx, x, Op, C2 x, F2 x]]) P' D
 :-
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
     replace (C1 x) (LHS1 x) (RHS1 x) _ (C2 x) (PC x) DC,
     mk-hyp filter Nx (C1 x) Nc (Tc x),
     @pi-decl Nc (Tc x) c\
