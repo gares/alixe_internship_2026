@@ -29,7 +29,7 @@ data pat.
 symb pat    : int -> term -> pat. % t in [in t], or a side of the equation
 symb in-pat : int -> term -> pat. % [in X in t]: fun X comes first, not counted
 
-% [replace-in-bigop T Pats RHS E T' P N] rewrites inside T, an operator with a
+% [replace-bigop T Pats RHS E T' P N] rewrites inside T, an operator with a
 % function as argument, such as map or \sum. To support an operator add a rule to
 % this predicate: it is tried before the generic rules.
 % Inputs:
@@ -43,8 +43,8 @@ symb in-pat : int -> term -> pat. % [in X in t]: fun X comes first, not counted
 % - T' is T after the rewriting
 % - P is a proof of T = T'
 % - N is the number of occurrences replaced, 0 if T' is T
-% A rule calls replace-in, that has the same arguments, on each argument of the
+% A rule calls replace, that has the same arguments, on each argument of the
 % operator. To go under the binder of the function it first puts the bound variable
 % in Pats and RHS, with instantiate-rewrite-step, and it passes _ for E, since the
 % proof can depend on that variable. See calc_corelib.elpi for an example.
-pred replace-in-bigop term, list pat, pat, term -> term, term, int.
+pred replace-bigop term, list pat, pat, term -> term, term, int.

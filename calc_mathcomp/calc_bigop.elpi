@@ -12,52 +12,52 @@ func eqtype? term.
 eqtype? T :- coq.elaborate-skeleton T {{ eqType }} _ ok.
 
 % map over an eqType
-replace-in-bigop (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
-                 (app [global {{:gref seq.map}},A,B,fun Nx Tx F2,L2]) P' N :-
+replace-bigop (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
+              (app [global {{:gref seq.map}},A,B,fun Nx Tx F2,L2]) P' N :-
   eqtype? A,
-  replace-in L1 Pats New H L2 PL NL,
+  replace L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
     hyp-type {{ lp:x \in lp:L1 }} (Th x),
     hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
+      replace (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
   N is NL + NF,
   optimize-proof N X {{ eq_in_map_seq lp:PL lp:{{
     fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
 
 % map over any type: as for the map of Corelib, which is convertible to it
-replace-in-bigop (app [global {{:gref seq.map}}|Args1]) Pats New H
-                 (app [global {{:gref seq.map}}|Args2]) P N :-
-  replace-in (app [global {{:gref ListDef.map}}|Args1]) Pats New H
-                      (app [global {{:gref ListDef.map}}|Args2]) P N.
+replace-bigop (app [global {{:gref seq.map}}|Args1]) Pats New H
+              (app [global {{:gref seq.map}}|Args2]) P N :-
+  replace (app [global {{:gref ListDef.map}}|Args1]) Pats New H
+          (app [global {{:gref ListDef.map}}|Args2]) P N.
 
 % foldl over an eqType
-replace-in-bigop (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
-                 (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
+replace-bigop (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
+              (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
   eqtype? A,
-  replace-in I1 Pats New H I2 PI NI,
-  replace-in L1 Pats New H L2 PL NL,
+  replace I1 Pats New H I2 PI NI,
+  replace L1 Pats New H L2 PL NL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
     instantiate-rewrite-step Nz z Pats New (Pats1 z) (New1 z),
     instantiate-rewrite-step Nx x (Pats1 z) (New1 z) (Pats2 z x) (New2 z x),
     hyp-type {{ lp:x \in lp:L1 }} (Th x),
     hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      replace-in (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x h) NF),
+      replace (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x h) NF),
   N is NI + NL + NF,
   optimize-proof N X {{ eq_in_foldl lp:PI lp:PL lp:{{
     fun Nz Tz z\ fun Nx Tx x\ fun Nh (Th x) h\ PF z x h }} }} P'.
 
 % foldl over any type
-replace-in-bigop (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
-                 (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
-  replace-in I1 Pats New H I2 PI NI,
-  replace-in L1 Pats New H L2 PL NL,
+replace-bigop (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
+              (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
+  replace I1 Pats New H I2 PI NI,
+  replace L1 Pats New H L2 PL NL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
     instantiate-rewrite-step Nz z Pats New (Pats1 z) (New1 z),
     instantiate-rewrite-step Nx x (Pats1 z) (New1 z) (Pats2 z x) (New2 z x),
-    replace-in (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x) NF),
+    replace (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x) NF),
   N is NI + NL + NF,
   optimize-proof N X {{ eq_foldl lp:PI lp:PL lp:{{
     fun Nz Tz z\ fun Nx Tx x\ PF z x }} }} P'.
@@ -66,7 +66,7 @@ replace-in-bigop (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 
 % \sum_(i < n) they are Finite.sort .. and 'I_n. Hence Tx, and not A, below.
 
 % \big[Op/Idx]_(x <- L) F x
-replace-in-bigop
+replace-bigop
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
@@ -77,12 +77,12 @@ replace-in-bigop
     hyp-type {{ lp:x \in lp:L }} (Th x),
     hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) N),
+      replace (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) N),
   optimize-proof N X {{ eq_big_seq lp:{{ fun Nx Tx F2 }} lp:{{
       fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
 
 % \big[Op/Idx]_(x <- L | C x) F x
-replace-in-bigop
+replace-bigop
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
@@ -93,39 +93,39 @@ replace-in-bigop
     hyp-type {{ lp:x \in lp:L }} (Th x),
     hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      replace-in (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x h) NC,
+      replace (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x h) NC,
       hyp-type (C1 x) (Tc x),
       hyp-name filter Nx (Tc x) Nc,
       @pi-decl Nc (Tc x) c\
-        replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h c) NF),
+        replace (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h c) NF),
   N is NC + NF,
   optimize-proof N X {{ eq_big_all lp:{{ fun Nx Tx x\ fun Nh (Th x) h\ PC x h }} lp:{{
       fun Nx Tx x\ fun Nh (Th x) h\ fun Nc (Tc x) c\ PF x h c }} }} P'.
 
 % \big[Op/Idx]_(x <- L) F x over any type
-replace-in-bigop
+replace-bigop
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
-    replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x) N),
+    replace (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x) N),
   optimize-proof N X {{ eq_bigr_no_pred lp:{{ fun Nx Tx PF }} }} P'.
 
 % \big[Op/Idx]_(x <- L | C x) F x over any type
-replace-in-bigop
+replace-bigop
    ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
     {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
          {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
-    replace-in (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x) NC,
+    replace (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x) NC,
     hyp-type (C1 x) (Tc x),
     hyp-name filter Nx (Tc x) Nc,
     @pi-decl Nc (Tc x) c\
-      replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x c) NF),
+      replace (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x c) NF),
   N is NC + NF,
   optimize-proof N X {{ eq_big lp:{{ fun Nx Tx C2 }} lp:{{ fun Nx Tx F2 }}
     lp:{{ fun Nx Tx PC }} lp:{{ fun Nx Tx x\ fun Nc (Tc x) c\ PF x c }} }} P'.

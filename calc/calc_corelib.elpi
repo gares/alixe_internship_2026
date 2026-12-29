@@ -6,32 +6,32 @@
 accumulate "Calc/calc".
 
 % map
-replace-in-bigop (app [global {{:gref ListDef.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
-                 (app [global {{:gref ListDef.map}},A,B,fun Nx Tx F2,L2]) P' N :-
-  replace-in L1 Pats New H L2 PL NL,
+replace-bigop (app [global {{:gref ListDef.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
+              (app [global {{:gref ListDef.map}},A,B,fun Nx Tx F2,L2]) P' N :-
+  replace L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
     hyp-type {{ calc.In lp:x lp:L1 }} (Th x),
     hyp-name range Nx (Th x) Nh,
     @pi-decl Nh (Th x) h\
-      replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
+      replace (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
   N is NL + NF,
   optimize-proof N X {{ calc.map_equal lp:PL lp:{{
     fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
 
 % fold_left
-replace-in-bigop (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] as X) Pats New H
-                 (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F2 x y),L2,I2]) P' N :-
+replace-bigop (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] as X) Pats New H
+              (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F2 x y),L2,I2]) P' N :-
   fold-left-symbol Fold,
-  replace-in L1 Pats New H L2 PL NL,
-  replace-in I1 Pats New H I2 PI NI,
+  replace L1 Pats New H L2 PL NL,
+  replace I1 Pats New H I2 PI NI,
   (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
     instantiate-rewrite-step Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
     hyp-type {{ calc.In lp:y lp:L1 }} (Th y),
     hyp-name range Ny (Th y) Nh,
     @pi-decl Nh (Th y) h\
-      replace-in (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),
+      replace (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),
   N is NL + NI + NF,
   optimize-proof N X {{ calc.fold_equal lp:PL lp:PI lp:{{
     fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h }} }} P'.
