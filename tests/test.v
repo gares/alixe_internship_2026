@@ -232,12 +232,12 @@ Arguments fold_left [A B].
 
 Elpi Accumulate relations.db lp:{{
   replace-bigop
-    (app [{{ @fold_left }}|Args1]) Pats RHS E
-    (app [{{ @fold_left }}|Args2]) P N
+    (app [{{ @fold_left }}|Args1]) LHS RHS E
+    (app [{{ @fold_left }}|Args2]) P D
   :-
     replace
-      (app [{{ @calc.fold_left }}|Args1]) Pats RHS E
-      (app [{{ @calc.fold_left }}|Args2]) P N.
+      (app [{{ @calc.fold_left }}|Args1]) LHS RHS E
+      (app [{{ @calc.fold_left }}|Args2]) P D.
 }}.
 
 Goal forall l,
