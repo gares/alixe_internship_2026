@@ -22,13 +22,31 @@ pred map-symbol gref.
 % The constants convertible to the fold_left of Stdlib.
 pred fold-left-symbol gref.
 
-% A term the user wrote, open on the variables bound in the goal: the integer
-% counts the ones that are still abstracted (by fun).
+% A term written by the user. It can mention variables that are not in the proof
+% context, since they are bound in the goal, as i in calc i: _ (i + a) = (a + i).
+% Elpi receives such a term as a function of these variables: i + a is given as
+% fun i => i + a. The integer is the number of these variables: here it is 1, and it
+% becomes 0, with no fun left, once calc is under the binder of i in the goal.
 data pat.
 symb pat    : int -> term -> pat. % t in [in t], or a side of the equation
-symb in-pat : int -> term -> pat. % [in X in t], X is abstracted as well
+symb in-pat : int -> term -> pat. % [in X in t]: fun X comes first, not counted
 
-% [under-operator X1 Pats New H X2 P N] same as replace-in in calc.elpi, but X1 is
-% an operator with a function as argument, such as map or \sum. To support an
-% operator add a rule to this predicate: it is tried before the generic rules.
+% [under-operator X1 Pats New H X2 P N] rewrites inside X1, an operator with a
+% function as argument, such as map or \sum. To support an operator add a rule to
+% this predicate: it is tried before the generic rules.
+% Inputs:
+% - X1 is the term to rewrite, the operator with all its arguments
+% - Pats are the patterns [in ..] still to be found, the outermost first, and then
+%   the left hand side of the equation
+% - New is the right hand side of the equation
+% - H is the hole for the proof of the equation, shared by all the occurrences
+%   that are not under a binder
+% Outputs:
+% - X2 is X1 after the rewriting
+% - P is a proof of X1 = X2
+% - N is the number of occurrences replaced, 0 if X2 is X1
+% A rule calls replace-in, that has the same arguments, on each argument of the
+% operator. To go under the binder of the function it first puts the bound variable
+% in Pats and New, with instantiate-rewrite-step, and it passes _ for H, since the
+% proof can depend on that variable. See the rules in calc.elpi for an example.
 pred under-operator term, list pat, pat, term -> term, term, int.
