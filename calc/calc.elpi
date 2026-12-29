@@ -156,65 +156,65 @@ pred explain.
 pred replace term, list pat, pat, term -> term, term, bool.
 
 % In C the position of X is marked, since the elaboration gives new holes
-replace X1 [in-pat 0 (fun Nx _ C)|LHS] RHS E X2 P' D :-
-  coq.typecheck X1 Ty ok,
+replace T [in-pat 0 (fun Nx _ C)|LHS] RHS E T' P' D :-
+  coq.typecheck T Ty ok,
   coq.elaborate-skeleton (C {{ calc.rewrite_position _ }}) Ty C' ok,
-  (pi x\ (pi A T\ copy {{ @calc.rewrite_position lp:A lp:T }} x :- !) ==> copy C' (F x)),
-  X1 = F T1,
+  (pi x\ (pi A B\ copy {{ @calc.rewrite_position lp:A lp:B }} x :- !) ==> copy C' (F x)),
+  T = F T1,
   not (var T1),
   replace T1 LHS RHS E T2 P DT,
   DT = tt,
-  X2 = F T2,
+  T' = F T2,
   coq.typecheck T1 Tx ok,
-  conclude [DT] X1 {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P' D.
+  conclude [DT] T {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P' D.
 
-replace X1 [pat 0 LHS] (pat 0 RHS) E RHS' E tt :-
-  coq.typecheck X1 Ty ok,
+replace T [pat 0 LHS] (pat 0 RHS) E RHS' E tt :-
+  coq.typecheck T Ty ok,
   coq.elaborate-skeleton LHS Ty LHS' ok,
   coq.elaborate-skeleton RHS Ty RHS' ok,
-  X1 = LHS'.
+  T = LHS'.
 
-replace X1 [pat 0 In|LHS] RHS E X2 P D :-
-  coq.typecheck X1 Ty ok,
+replace T [pat 0 In|LHS] RHS E T' P D :-
+  coq.typecheck T Ty ok,
   coq.elaborate-skeleton In Ty In' ok,
-  X1 = In',
-  replace X1 LHS RHS E X2 P D.
+  T = In',
+  replace T LHS RHS E T' P D.
 
-replace X1 LHS RHS E X2 P D :-
-  replace-bigop X1 LHS RHS E X2 P D.
+replace T LHS RHS E T' P D :-
+  replace-bigop T LHS RHS E T' P D.
 
 replace
-  (app [fun Nx Tx F1,X1|L1] as X) LHS RHS E
+  (app [fun Nx Tx F1,X1|L1] as T) LHS RHS E
   (app [fun Nx Tx F2,X2|L2]) P' D
 :-
   replace X1 LHS RHS E X2 PX DX,
   (@pi-decl Nx Tx x\
     instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
     replace (app [F1 x|L1]) (LHS1 x) (RHS1 x) _ (app [F2 x|L2]) (PF x) DF),
-  conclude [DF, DX] X {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P' D.
+  conclude [DF, DX] T {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P' D.
 
-replace (app [F1|L1] as X) LHS RHS _ _ _ _ :-
+replace (app [F1|L1] as T) LHS RHS _ _ _ _ :-
   explain,
   not (F1 = fun _ _ _),
   std.exists L1 (x\ x = fun _ _ _, replaceable x LHS RHS),
   coq.ltac.fail _ "calc: no lemma to go under the binder of"
-    {coq.term->string F1} "in" {coq.term->string X}.
+    {coq.term->string F1} "in" {coq.term->string T}.
 
-replace (app [F1|L1] as X1) LHS RHS E (app [F2|L2]) P' D :-
+replace (app [F1|L1] as T) LHS RHS E (app [F2|L2]) P' D :-
   app-rewrite F1 {std.rev L1} LHS RHS E F2 L2R P DA,
   std.rev L2R L2,
-  conclude [DA] X1 P P' D.
+  conclude [DA] T P P' D.
 
-replace X _ _ _ X {{ Logic.eq_refl lp:X }} ff :- name X.
+replace T _ _ _ T {{ Logic.eq_refl lp:T }} ff :- name T.
 replace (global _ as C) _ _ _ C {{ @Logic.eq_refl Type lp:C }} ff :-
   coq.typecheck-ty C _ ok.
 replace (global _ as C) _ _ _ C {{ Logic.eq_refl lp:C }} ff.
-replace X LHS RHS _ _ _ _ :-
+replace T LHS RHS _ _ _ _ :-
   explain,
-  std.exists {sub-terms X} (x\ replaceable x LHS RHS),
-  coq.ltac.fail _ "calc: cannot replace inside" {coq.term->string X}.
+  std.exists {sub-terms T} (x\ replaceable x LHS RHS),
+  coq.ltac.fail _ "calc: cannot replace inside" {coq.term->string T}.
 % All other terms are left unchanged
-replace X _ _ _ X {{ Logic.eq_refl lp:X }} ff.
+replace T _ _ _ T {{ Logic.eq_refl lp:T }} ff.
 
 % [replaceable X LHS RHS] X contains a term to replace, also below fun
 pred replaceable term, list pat, pat.
@@ -274,22 +274,22 @@ preserve-bound-variables T T' :-
 % are the patterns [in ..] and then the term to replace.
 func replace-lhs term, list pat, pat -> term.
 replace-lhs G LHS RHS P' :-
-  sides G X1 _, !,
-  std.once (replace X1 LHS RHS _ X2 P D),
+  sides G T _, !,
+  std.once (replace T LHS RHS _ T' P D),
   if (D = ff)
-     (explain ==> std.ignore-failure! (replace X1 LHS RHS _ _ _ _),
+     (explain ==> std.ignore-failure! (replace T LHS RHS _ _ _ _),
       coq.ltac.fail _ "calc: cannot find"
-       {pats->string LHS} "in" {coq.term->string X1})
-     (std.once (use-equation G X1 X2 P P')).
+       {pats->string LHS} "in" {coq.term->string T})
+     (std.once (use-equation G T T' P P')).
 replace-lhs G _ _ _ :-
   coq.ltac.fail _ "calc: the goal is not a relation:" {coq.term->string G}.
 
 % [use-equation G T T' P P'] P' : G uses P : T = T'
 pred use-equation term, term, term, term -> term.
-use-equation G X1 X2 P {{ lp:TF lp:P _ }} :-
-  trans G {{ lp:X1 = lp:X2 }} _ TF.
-use-equation G X1 X2 P {{ lp:TF (lp:IF lp:P) _ }} :-
-  incl {{ lp:X1 = lp:X2 }} I IF,
+use-equation G T T' P {{ lp:TF lp:P _ }} :-
+  trans G {{ lp:T = lp:T' }} _ TF.
+use-equation G T T' P {{ lp:TF (lp:IF lp:P) _ }} :-
+  incl {{ lp:T = lp:T' }} I IF,
   trans G I _ TF.
 use-equation G _ _ _ _ :-
   coq.ltac.fail _ "calc: cannot replace in the left hand side of"

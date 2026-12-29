@@ -7,7 +7,7 @@ accumulate "Calc/calc".
 
 % map
 replace-bigop
-  (app [{{ @ListDef.map }}, A, B, fun Nx Tx F1, L1] as X) LHS RHS E
+  (app [{{ @ListDef.map }}, A, B, fun Nx Tx F1, L1] as T) LHS RHS E
   (app [{{ @ListDef.map }}, A, B, fun Nx Tx F2, L2]) P' D
 :-
   replace L1 LHS RHS E L2 PL DL,
@@ -18,11 +18,11 @@ replace-bigop
       replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
   P = app [{{ @calc.map_equal }}, A, B, fun Nx Tx F1, fun Nx Tx F2, L1, L2,
     PL, fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
-  conclude [DL, DF] X P P' D.
+  conclude [DL, DF] T P P' D.
 
 % fold_left
 replace-bigop
-  (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F1 x y), L1, I1] as X) LHS RHS E
+  (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F1 x y), L1, I1] as T) LHS RHS E
   (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F2 x y), L2, I2]) P' D
 :-
   replace L1 LHS RHS E L2 PL DL,
@@ -36,4 +36,4 @@ replace-bigop
   P = app [{{ @calc.fold_equal }}, A, B,
     (fun Nx Tx x\ fun Ny Ty y\ F1 x y), (fun Nx Tx x\ fun Ny Ty y\ F2 x y),
     L1, L2, I1, I2, PL, PI, fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h],
-  conclude [DL, DI, DF] X P P' D.
+  conclude [DL, DI, DF] T P P' D.

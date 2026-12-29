@@ -15,7 +15,7 @@ eqtype? T :- coq.elaborate-skeleton T {{ eqType }} _ ok.
 
 % map over an eqType
 replace-bigop
-  (app [{{ @seq.map }}, A, B, fun Nx Tx F1, L1] as X) LHS RHS E
+  (app [{{ @seq.map }}, A, B, fun Nx Tx F1, L1] as T) LHS RHS E
   (app [{{ @seq.map }}, A, B, fun Nx Tx F2, L2]) P' D
 :-
   eqtype? A,
@@ -27,7 +27,7 @@ replace-bigop
       replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
   P = app [{{ @eq_in_map_seq }}, _, B, fun Nx Tx F1, fun Nx Tx F2, L1, L2,
     PL, fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
-  conclude [DL, DF] X P P' D.
+  conclude [DL, DF] T P P' D.
 
 % map over any type: as for the map of Corelib, which is convertible to it
 replace-bigop
@@ -40,7 +40,7 @@ replace-bigop
 
 % foldl over an eqType
 replace-bigop
-  (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F1 z x), I1, L1] as X) LHS RHS E
+  (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F1 z x), I1, L1] as T) LHS RHS E
   (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F2 z x), I2, L2]) P' D
 :-
   eqtype? A,
@@ -55,11 +55,11 @@ replace-bigop
   P = app [{{ @eq_in_foldl }}, _, R,
     (fun Nz Tz z\ fun Nx Tx x\ F1 z x), (fun Nz Tz z\ fun Nx Tx x\ F2 z x),
     I1, I2, L1, L2, PI, PL, fun Nz Tz z\ fun Nx Tx x\ fun Nh (Th x) h\ PF z x h],
-  conclude [DI, DL, DF] X P P' D.
+  conclude [DI, DL, DF] T P P' D.
 
 % foldl over any type
 replace-bigop
-  (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F1 z x), I1, L1] as X) LHS RHS E
+  (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F1 z x), I1, L1] as T) LHS RHS E
   (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F2 z x), I2, L2]) P' D
 :-
   replace I1 LHS RHS E I2 PI DI,
@@ -71,7 +71,7 @@ replace-bigop
   P = app [{{ @eq_foldl }}, A, R,
     (fun Nz Tz z\ fun Nx Tx x\ F1 z x), (fun Nz Tz z\ fun Nx Tx x\ F2 z x),
     I1, I2, L1, L2, PI, PL, fun Nz Tz z\ fun Nx Tx x\ PF z x],
-  conclude [DI, DL, DF] X P P' D.
+  conclude [DI, DL, DF] T P P' D.
 
 % The type A of the elements can be written in a different way in the body: for
 % \sum_(i < n) they are Finite.sort .. and 'I_n. Hence Tx, and not A, below.
@@ -79,7 +79,7 @@ replace-bigop
 % \big[Op/Idx]_(x <- L) F x
 replace-bigop
   (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
-    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F1 x]] as X) LHS RHS _
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F1 x]] as T) LHS RHS _
   (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
     app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F2 x]]) P' D
 :-
@@ -91,12 +91,12 @@ replace-bigop
       replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
   P = app [{{ @eq_big_seq }}, R, Idx, Op, _, L, fun Nx Tx F1, fun Nx Tx F2,
     fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
-  conclude [DF] X P P' D.
+  conclude [DF] T P P' D.
 
 % \big[Op/Idx]_(x <- L | C x) F x
 replace-bigop
   (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
-    app [{{ @BigBody }}, R, Tx, x, Op, C1 x, F1 x]] as X) LHS RHS _
+    app [{{ @BigBody }}, R, Tx, x, Op, C1 x, F1 x]] as T) LHS RHS _
   (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
     app [{{ @BigBody }}, R, Tx, x, Op, C2 x, F2 x]]) P' D
 :-
@@ -113,12 +113,12 @@ replace-bigop
     fun Nx Tx C1, fun Nx Tx C2, fun Nx Tx F1, fun Nx Tx F2,
     (fun Nx Tx x\ fun Nh (Th x) h\ PC x h),
     fun Nx Tx x\ fun Nh (Th x) h\ fun Nc (Tc x) c\ PF x h c],
-  conclude [DC, DF] X P P' D.
+  conclude [DC, DF] T P P' D.
 
 % \big[Op/Idx]_(x <- L) F x over any type
 replace-bigop
   (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
-    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F1 x]] as X) LHS RHS _
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F1 x]] as T) LHS RHS _
   (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
     app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F2 x]]) P' D
 :-
@@ -127,12 +127,12 @@ replace-bigop
     replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x) DF),
   P = app [{{ @eq_bigr_no_pred }}, R, Idx, Op, A, L, fun Nx Tx F1, fun Nx Tx F2,
     fun Nx Tx PF],
-  conclude [DF] X P P' D.
+  conclude [DF] T P P' D.
 
 % \big[Op/Idx]_(x <- L | C x) F x over any type
 replace-bigop
   (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
-    app [{{ @BigBody }}, R, Tx, x, Op, C1 x, F1 x]] as X) LHS RHS _
+    app [{{ @BigBody }}, R, Tx, x, Op, C1 x, F1 x]] as T) LHS RHS _
   (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
     app [{{ @BigBody }}, R, Tx, x, Op, C2 x, F2 x]]) P' D
 :-
@@ -145,4 +145,4 @@ replace-bigop
   P = app [{{ @eq_big }}, R, Idx, Op, A, L,
     fun Nx Tx C1, fun Nx Tx C2, fun Nx Tx F1, fun Nx Tx F2,
     fun Nx Tx PC, fun Nx Tx x\ fun Nc (Tc x) c\ PF x c],
-  conclude [DC, DF] X P P' D.
+  conclude [DC, DF] T P P' D.
