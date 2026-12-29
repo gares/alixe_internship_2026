@@ -28,23 +28,7 @@ data pat.
 symb pat    : int -> term -> pat. % t in [in t], or a side of the equation
 symb in-pat : int -> term -> pat. % [in X in t], X is abstracted as well
 
-% [replace-in X1 Pats New H X2 P N] P : X1 = X2 where N occurrences
-% are replaced, each one justified by the hole H
-pred replace-in term, list pat, pat, term -> term, term, int.
-
-% The name that the user gives to an hypothesis on a variable: the first argument.
-% The lemma for an operator can give one for the range, as x \in l, and one for the
-% filter, as P x.
-data hyp-kind.
-symb range  : hyp-kind.
-symb filter : hyp-kind.
-pred given-name string, hyp-kind -> string.
-
-% When it holds replace-in fails with an error message if a term to
-% replace is in a sub-term it cannot traverse, which is otherwise left unchanged
-pred explain.
-
-% [under-operator X1 Pats New H X2 P N] same as replace-in, but X1 is
+% [under-operator X1 Pats New H X2 P N] same as replace-in in calc.elpi, but X1 is
 % an operator with a function as argument, such as map or \sum. To support an
 % operator add a rule to this predicate: it is tried before the generic rules.
 pred under-operator term, list pat, pat, term -> term, term, int.
