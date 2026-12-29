@@ -29,8 +29,8 @@ calc: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
   by rw big_nat_rev.
 calc: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
   by rw big_split.
-calc i le_in: _ (n - i + i) = n.
-  by apply: subnK; move: le_in; rw mem_index_iota.
+calc i: _ (n - i + i) = n.
+  by rw mem_index_iota ltnS => /subnK.
 by rw sum_nat_const_nat subn0.
 Qed.
 ```
@@ -157,8 +157,8 @@ side of the goal are replaced by `b`. `a` can contain `_`. There is one side goa
 
 ```coq
 calc i: _ (i + 1) = (1 + i).
-(* 1: H : i \in index_iota 0 n |- i + 1 = 1 + i
-   2: H : i \in index_iota 0 n |- i + 1 = 1 + i
+(* 1: i \in index_iota 0 n -> i + 1 = 1 + i
+   2: i \in index_iota 0 n -> i + 1 = 1 + i
    3: \sum_(0 <= i < n) (2 * (1 + i) + (1 + i)) = m *)
 ```
 
@@ -166,7 +166,7 @@ calc i: _ (i + 1) = (1 + i).
 have to be listed before the colon. They are matched by name with the binders of the
 goal. Each variable can be followed by the names of the hypotheses about it: first the
 one for its range (`i \in l`), then the one for the filter (`P i`). Both are optional: an
-hypothesis without a name, or with name `_`, is called `H`, `H0`, ...
+hypothesis without a name, or with name `_`, is left in the goal.
 
 | Form | Names |
 | --- | --- |
@@ -184,7 +184,9 @@ calc i range_i odd_i: _ (i.-1.+1) = i.
 (* 1: range_i : i \in index_iota 0 n, odd_i : odd i |- i.-1.+1 = i
    2: \sum_(0 <= i < n | odd i) i = m *)
 
-calc i _ odd_i: _ (i.-1.+1) = i by rw prednK // odd_gt0.
+calc i _ odd_i: _ (i.-1.+1) = i.
+(* 1: odd_i : odd i |- i \in index_iota 0 n -> i.-1.+1 = i
+   2: \sum_(0 <= i < n | odd i) i = m *)
 ```
 
 **Patterns.** They come before the names, and select where to replace. In this table

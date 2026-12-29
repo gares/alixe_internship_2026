@@ -255,7 +255,7 @@ Goal forall l, all (leq 1) l -> [seq i - 1 + 1 | i <- l] = l.
 Proof.
 move=> l /allP l_gt0.
 calc i: _ (i - 1 + 1) = i.
-  by apply: subnK; apply: l_gt0.
+  by move/l_gt0/subnK.
 exact: map_id.
 Qed.
 
@@ -264,7 +264,7 @@ Goal forall l, all (leq 1) l ->
 Proof.
 move=> l /allP l_gt0.
 calc i: _ (i - 1 + 1) = i.
-  by apply: subnK; apply: l_gt0.
+  by move/l_gt0/subnK.
 by [].
 Qed.
 
@@ -274,8 +274,8 @@ Proof.
 move=> n.
 calc i range_i: _ (i.-1.+1) = i.
   Check range_i : is_true (i \in index_iota 0 n).
-  Check H : is_true (odd i).
-  by rw prednK // odd_gt0.
+  lazymatch goal with |- is_true (odd i) -> _ => idtac end.
+  by move=> odd_i; rw prednK // odd_gt0.
 by [].
 Qed.
 
@@ -309,6 +309,24 @@ calc i range_i odd_i j r_j lt_ji: _ (i + j) = (j + i).
   by rw addnC.
 by [].
 Qed.
+
+(* The hypotheses without a name are left in the goal, in order *)
+Goal forall n, \sum_(0 <= i < n | odd i) \sum_(0 <= j < i | odd j) (i + j) = n.
+Proof.
+move=> n.
+calc i j: _ (i + j) = (j + i).
+  lazymatch goal with
+  | |- is_true (i \in index_iota 0 n) -> is_true (odd i) ->
+       is_true (j \in index_iota 0 i) -> is_true (odd j) -> i + j = j + i => idtac
+  end.
+  by rw addnC.
+calc i _ odd_i j range_j: _ (j + i) = (i + j).
+  lazymatch goal with
+  | |- is_true (i \in index_iota 0 n) -> is_true (odd j) -> j + i = i + j => idtac
+  end.
+  Check (odd_i, range_j) : odd i * (j \in index_iota 0 i).
+  by rw addnC.
+Abort.
 
 (* Only some of them have a name; the order of the variables is free *)
 Goal forall n (r : seq nat),
@@ -353,7 +371,7 @@ Goal forall n, \sum_(0 <= i < n | (0 < i) && odd i) i.-1.+1 =
 Proof.
 move=> n.
 calc i _ Hi: _ (i.-1.+1) = i.
-  by case/andP: Hi => i_gt0 _; apply: prednK.
+  by case/andP: Hi => i_gt0 _ _; apply: prednK.
 by [].
 Qed.
 
@@ -428,7 +446,7 @@ Goal forall a b l,
   foldl (fun acc i => acc * (b + a) + i) (b + a) (b + a :: l).
 Proof.
 move=> a b l.
-calc: _ (a + b) = (b + a) by apply: addnC.
+calc: _ (a + b) = (b + a) by rw addnC.
 by [].
 Qed.
 
@@ -497,7 +515,7 @@ Qed.
 Goal forall a n, \sum_(i < n) (i + a) * 2 = \sum_(i < n) (a + i) * 2.
 Proof.
 move=> a n.
-calc i: _ (nat_of_ord i + a) = (a + i) by apply: addnC.
+calc i: _ (nat_of_ord i + a) = (a + i) by rw addnC.
 by [].
 Qed.
 
@@ -524,8 +542,8 @@ calc: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
   by rw big_nat_rev.
 calc: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
   by rw big_split.
-calc i le_in: _ (n - i + i) = n.
-  by apply: subnK; move: le_in; rw mem_index_iota.
+calc i: _ (n - i + i) = n.
+  by rw mem_index_iota ltnS => /subnK.
 by rw sum_nat_const_nat subn0.
 Qed.
 

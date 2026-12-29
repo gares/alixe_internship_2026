@@ -76,19 +76,22 @@ used-name ID T :-
   coq.locate-all ID [].
 
 % [mk-hyp K Nx T N T'] makes the hypothesis K, of type T, on the bound variable Nx.
-% N is its name: the one given by the user, if any, or a fresh one.
+% N is its name: the one given by the user, or a fresh one. In the latter case T' is
+% marked by calc.unnamed: the hypothesis is then left in the goal, see side_goal.
 % T' is T without holes for the implicit arguments. It must have none: they would
 % be shared by the terms elaborated later under that hypothesis, and are lost on
 % backtracking.
 func mk-hyp hyp-kind, name, term -> name, term.
 mk-hyp K Nx T N T' :-
-  std.assert-ok! (coq.elaborate-ty-skeleton T _ T') "calc: ill-typed hypothesis",
+  std.assert-ok! (coq.elaborate-ty-skeleton T _ T1) "calc: ill-typed hypothesis",
   coq.name->id Nx X,
   if (given-name X K ID)
-     (if (used-name ID T')
+     (T' = T1,
+      if (used-name ID T')
          (coq.ltac.fail _ "calc: the name" ID "is already used")
          (coq.id->name ID N))
-     (fresh-name `H` T' N).
+     (T' = {{ calc.unnamed lp:T1 }},
+      fresh-name `H` T' N).
 
 %%% transitivity steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -413,7 +416,7 @@ given-names X _ _ :-
     "(one for its range and one for its filter)".
 
 % [given-name-for X K N Cs] Cs is the clause saying that N is the name of the
-% hypothesis K on X. There is none if N is _, and a fresh name is then used.
+% hypothesis K on X. There is none if N is _, as if the user gave no name.
 func given-name-for string, hyp-kind, string -> list prop.
 given-name-for _ _ "_" [] :- !.
 given-name-for X K N [given-name X K N].

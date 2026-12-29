@@ -70,6 +70,9 @@ Definition rewrite_position [A : Type] (x : A) := x.
 Definition chain_over := True.
 Definition chainEnd [P : Prop] (proofP : P) (_ : chain_over) : P := proofP.
 
+(* Marks the hypotheses to which the user gives no name, see side_goal *)
+Definition unnamed (P : Prop) := P.
+
 (* The code is in the .elpi files *)
 From Calc Extra Dependency "calc.elpi" as calc_code.
 From Calc Extra Dependency "calc_corelib.elpi" as calc_corelib.
@@ -119,44 +122,50 @@ Elpi Accumulate lp:{{ solve G GL :- calc-goal G GL. }}.
 Ltac main_goal :=
   lazymatch goal with |- chain_over => exact I | _ => idtac end.
 
+(* The hypotheses without a name are left in the goal. The last one is reverted  *)
+(* first, hence they stay in the same order.                                   *)
+Ltac side_goal :=
+  cbv beta; repeat match goal with H : unnamed _ |- _ => revert H end;
+  cbv delta [unnamed] beta.
+
 Tactic Notation "calc" ":" uconstr(t) :=
-  elpi calc ":" ":" ltac_open_term:(t); [cbv beta..|main_goal].
+  elpi calc ":" ":" ltac_open_term:(t); [side_goal..|main_goal].
 Tactic Notation "calc" ":" uconstr(t) "by" tactic(ta) :=
-  elpi calc ":" ":" ltac_open_term:(t); [cbv beta; by ta..|main_goal].
+  elpi calc ":" ":" ltac_open_term:(t); [side_goal; by ta..|main_goal].
 Tactic Notation "calc" ":" uconstr(t) "by" "[" "]" :=
-  elpi calc ":" ":" ltac_open_term:(t); [cbv beta; by []..|main_goal].
+  elpi calc ":" ":" ltac_open_term:(t); [side_goal; by []..|main_goal].
 
 Tactic Notation "calc" ne_uconstr_list(xs) ":" uconstr(t) :=
-  elpi calc ":" ltac_open_term_list:(xs) ":" ltac_open_term:(t); [cbv beta..|idtac].
+  elpi calc ":" ltac_open_term_list:(xs) ":" ltac_open_term:(t); [side_goal..|idtac].
 Tactic Notation "calc" ne_uconstr_list(xs) ":" uconstr(t) "by" tactic(ta) :=
-  elpi calc ":" ltac_open_term_list:(xs) ":" ltac_open_term:(t); [cbv beta; by ta..|idtac].
+  elpi calc ":" ltac_open_term_list:(xs) ":" ltac_open_term:(t); [side_goal; by ta..|idtac].
 Tactic Notation "calc" ne_uconstr_list(xs) ":" uconstr(t) "by" "[" "]" :=
-  elpi calc ":" ltac_open_term_list:(xs) ":" ltac_open_term:(t); [cbv beta; by []..|idtac].
+  elpi calc ":" ltac_open_term_list:(xs) ":" ltac_open_term:(t); [side_goal; by []..|idtac].
 
 Tactic Notation "calc" ":"
   "_" uconstr(a) "=" uconstr(b) :=
   elpi calc ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc" ":"
   "_" uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi calc ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc" ":"
   "_" uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi calc ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 Tactic Notation "calc" ne_uconstr_list(xs) ":"
   "_" uconstr(a) "=" uconstr(b) :=
   elpi calc ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc" ne_uconstr_list(xs) ":"
   "_" uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi calc ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc" ne_uconstr_list(xs) ":"
   "_" uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi calc ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 
 Tactic Notation "calc"
   "[" "in" uconstr(p) "]" ":"
@@ -164,21 +173,21 @@ Tactic Notation "calc"
   elpi calc
     ltac_open_term:(p)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi calc
     ltac_open_term:(p)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi calc
     ltac_open_term:(p)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p) "]"
   ne_uconstr_list(xs) ":"
@@ -186,7 +195,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_open_term:(p)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p) "]"
   ne_uconstr_list(xs) ":"
@@ -194,7 +203,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_open_term:(p)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p) "]"
   ne_uconstr_list(xs) ":"
@@ -202,7 +211,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_open_term:(p)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 
 Tactic Notation "calc"
   "[" "in" ident(x) "in" uconstr(p) "]" ":"
@@ -210,21 +219,21 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x) ltac_open_term:(p)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x) "in" uconstr(p) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi calc
     ltac_string:(x) ltac_open_term:(p)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x) "in" uconstr(p) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi calc
     ltac_string:(x) ltac_open_term:(p)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x) "in" uconstr(p) "]"
   ne_uconstr_list(xs) ":"
@@ -232,7 +241,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x) ltac_open_term:(p)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x) "in" uconstr(p) "]"
   ne_uconstr_list(xs) ":"
@@ -240,7 +249,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x) ltac_open_term:(p)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x) "in" uconstr(p) "]"
   ne_uconstr_list(xs) ":"
@@ -248,7 +257,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x) ltac_open_term:(p)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 
 Tactic Notation "calc"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]" ":"
@@ -256,21 +265,21 @@ Tactic Notation "calc"
   elpi calc
     ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi calc
     ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi calc
     ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -278,7 +287,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -286,7 +295,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -294,7 +303,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]" ":"
@@ -302,21 +311,21 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -324,7 +333,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -332,7 +341,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -340,7 +349,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]" ":"
@@ -348,21 +357,21 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" tactic(ta) :=
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]" ":"
   "_" uconstr(a) "=" uconstr(b) "by" "[" "]" :=
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
     ":" ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -370,7 +379,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -378,7 +387,7 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by ta..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by ta..|idtac].
 Tactic Notation "calc"
   "[" "in" ident(x1) "in" uconstr(p1) "]" "[" "in" ident(x2) "in" uconstr(p2) "]"
   ne_uconstr_list(xs) ":"
@@ -386,4 +395,4 @@ Tactic Notation "calc"
   elpi calc
     ltac_string:(x1) ltac_open_term:(p1) ltac_string:(x2) ltac_open_term:(p2)
     ":" ltac_open_term_list:(xs) ":"
-    ltac_open_term:(a) ltac_open_term:(b); [cbv beta; by []..|idtac].
+    ltac_open_term:(a) ltac_open_term:(b); [side_goal; by []..|idtac].
