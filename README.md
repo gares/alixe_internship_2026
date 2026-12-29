@@ -196,11 +196,11 @@ From elpi Require Import elpi.
 From Calc Require Import calc.
 Elpi Accumulate relations.db lp:{{
   replace-bigop
-    (app [{{ @List.fold_left }}|Args1]) Pats New E
+    (app [{{ @List.fold_left }}|Args1]) Pats RHS E
     (app [{{ @List.fold_left }}|Args2]) P N
   :-
     replace
-      (app [{{ @calc.fold_left }}|Args1]) Pats New E
+      (app [{{ @calc.fold_left }}|Args1]) Pats RHS E
       (app [{{ @calc.fold_left }}|Args2]) P N.
 }}.
 ```

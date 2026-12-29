@@ -7,15 +7,15 @@ accumulate "Calc/calc".
 
 % map
 replace-bigop
-  (app [{{ @ListDef.map }}, A, B, fun Nx Tx F1, L1] as X) Pats New E
+  (app [{{ @ListDef.map }}, A, B, fun Nx Tx F1, L1] as X) Pats RHS E
   (app [{{ @ListDef.map }}, A, B, fun Nx Tx F2, L2]) P' N
 :-
-  replace L1 Pats New E L2 PL NL,
+  replace L1 Pats RHS E L2 PL NL,
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
+    instantiate-rewrite-step Nx x Pats RHS (Pats1 x) (RHS1 x),
     mk-hyp range Nx {{ calc.In lp:x lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
-      replace (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
+      replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x h) NF),
   N is NL + NF,
   P = app [{{ @calc.map_equal }}, A, B, fun Nx Tx F1, fun Nx Tx F2, L1, L2,
     PL, fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
@@ -23,17 +23,17 @@ replace-bigop
 
 % fold_left
 replace-bigop
-  (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F1 x y), L1, I1] as X) Pats New E
+  (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F1 x y), L1, I1] as X) Pats RHS E
   (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F2 x y), L2, I2]) P' N
 :-
-  replace L1 Pats New E L2 PL NL,
-  replace I1 Pats New E I2 PI NI,
+  replace L1 Pats RHS E L2 PL NL,
+  replace I1 Pats RHS E I2 PI NI,
   (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
-    instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
-    instantiate-rewrite-step Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
+    instantiate-rewrite-step Nx x Pats RHS (Pats1 x) (RHS1 x),
+    instantiate-rewrite-step Ny y (Pats1 x) (RHS1 x) (Pats2 x y) (RHS2 x y),
     mk-hyp range Ny {{ calc.In lp:y lp:L1 }} Nh (Th y),
     @pi-decl Nh (Th y) h\
-      replace (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),
+      replace (F1 x y) (Pats2 x y) (RHS2 x y) _ (F2 x y) (PF x y h) NF),
   N is NL + NI + NF,
   P = app [{{ @calc.fold_equal }}, A, B,
     (fun Nx Tx x\ fun Ny Ty y\ F1 x y), (fun Nx Tx x\ fun Ny Ty y\ F2 x y),

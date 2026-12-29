@@ -24,8 +24,8 @@ optimize-proof _ _ P P.
 % to talk about the variable bound by \sum_(i < n). When we enter the \sum, Nx is
 % the name i and X is the variable: Pats' and RHS' are Pats and RHS with X for i.
 pred instantiate-rewrite-step name, term, list pat, pat -> list pat, pat.
-instantiate-rewrite-step Nx X Pats New Pats' New' :-
-  instantiate Nx X New New',
+instantiate-rewrite-step Nx X Pats RHS Pats' RHS' :-
+  instantiate Nx X RHS RHS',
   std.map Pats (instantiate Nx X) Pats'.
 
 % [instantiate Nx X P P'] the same for a single term P. If P does not use the
@@ -153,53 +153,53 @@ pred explain.
 pred replace term, list pat, pat, term -> term, term, int.
 
 % In C the position of X is marked, since the elaboration gives new holes
-replace X1 [in-pat 0 (fun Nx _ C)|Pats] New E X2 P' N :-
+replace X1 [in-pat 0 (fun Nx _ C)|Pats] RHS E X2 P' N :-
   coq.typecheck X1 Ty ok,
   coq.elaborate-skeleton (C {{ calc.rewrite_position _ }}) Ty C' ok,
   (pi x\ (pi A T\ copy {{ @calc.rewrite_position lp:A lp:T }} x :- !) ==> copy C' (F x)),
   X1 = F T1,
   not (var T1),
-  replace T1 Pats New E T2 P N,
+  replace T1 Pats RHS E T2 P N,
   N > 0,
   X2 = F T2,
   coq.typecheck T1 Tx ok,
   optimize-proof N X1 {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P'.
 
-replace X1 [pat 0 Old] (pat 0 New) E New' E 1 :-
+replace X1 [pat 0 LHS] (pat 0 RHS) E RHS' E 1 :-
   coq.typecheck X1 Ty ok,
-  coq.elaborate-skeleton Old Ty Old' ok,
-  coq.elaborate-skeleton New Ty New' ok,
-  X1 = Old'.
+  coq.elaborate-skeleton LHS Ty LHS' ok,
+  coq.elaborate-skeleton RHS Ty RHS' ok,
+  X1 = LHS'.
 
-replace X1 [pat 0 In|Pats] New E X2 P N :-
+replace X1 [pat 0 In|Pats] RHS E X2 P N :-
   coq.typecheck X1 Ty ok,
   coq.elaborate-skeleton In Ty In' ok,
   X1 = In',
-  replace X1 Pats New E X2 P N.
+  replace X1 Pats RHS E X2 P N.
 
-replace X1 Pats New E X2 P N :-
-  replace-bigop X1 Pats New E X2 P N.
+replace X1 Pats RHS E X2 P N :-
+  replace-bigop X1 Pats RHS E X2 P N.
 
 replace
-  (app [fun Nx Tx F1,X1|L1] as X) Pats New E
+  (app [fun Nx Tx F1,X1|L1] as X) Pats RHS E
   (app [fun Nx Tx F2,X2|L2]) P' N
 :-
-  replace X1 Pats New E X2 PX NX,
+  replace X1 Pats RHS E X2 PX NX,
   (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
-    replace (app [F1 x|L1]) (Pats1 x) (New1 x) _ (app [F2 x|L2]) (PF x) NF),
+    instantiate-rewrite-step Nx x Pats RHS (Pats1 x) (RHS1 x),
+    replace (app [F1 x|L1]) (Pats1 x) (RHS1 x) _ (app [F2 x|L2]) (PF x) NF),
   N is NF + NX,
   optimize-proof N X {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P'.
 
-replace (app [F1|L1] as X) Pats New _ _ _ _ :-
+replace (app [F1|L1] as X) Pats RHS _ _ _ _ :-
   explain,
   not (F1 = fun _ _ _),
-  std.exists L1 (x\ x = fun _ _ _, replaceable x Pats New),
+  std.exists L1 (x\ x = fun _ _ _, replaceable x Pats RHS),
   coq.ltac.fail _ "calc: no lemma to go under the binder of"
     {coq.term->string F1} "in" {coq.term->string X}.
 
-replace (app [F1|L1] as X1) Pats New E (app [F2|L2]) P' N :-
-  app-rewrite F1 {std.rev L1} Pats New E F2 L2R P N,
+replace (app [F1|L1] as X1) Pats RHS E (app [F2|L2]) P' N :-
+  app-rewrite F1 {std.rev L1} Pats RHS E F2 L2R P N,
   std.rev L2R L2,
   optimize-proof N X1 P P'.
 
@@ -207,21 +207,21 @@ replace X _ _ _ X {{ Logic.eq_refl lp:X }} 0 :- name X.
 replace (global _ as C) _ _ _ C {{ @Logic.eq_refl Type lp:C }} 0 :-
   coq.typecheck-ty C _ ok.
 replace (global _ as C) _ _ _ C {{ Logic.eq_refl lp:C }} 0.
-replace X Pats New _ _ _ _ :-
+replace X Pats RHS _ _ _ _ :-
   explain,
-  std.exists {sub-terms X} (x\ replaceable x Pats New),
+  std.exists {sub-terms X} (x\ replaceable x Pats RHS),
   coq.ltac.fail _ "calc: cannot replace inside" {coq.term->string X}.
 % All other terms are left unchanged
 replace X _ _ _ X {{ Logic.eq_refl lp:X }} 0.
 
 % [replaceable X Pats RHS] X contains a term to replace, also below fun
 pred replaceable term, list pat, pat.
-replaceable (fun Nx Tx F) Pats New :- !,
-  @pi-decl Nx Tx x\ sigma Pats' New'\
-    instantiate-rewrite-step Nx x Pats New Pats' New',
-    replaceable (F x) Pats' New'.
-replaceable X Pats New :-
-  replace X Pats New _ _ _ N, !,
+replaceable (fun Nx Tx F) Pats RHS :- !,
+  @pi-decl Nx Tx x\ sigma Pats' RHS'\
+    instantiate-rewrite-step Nx x Pats RHS Pats' RHS',
+    replaceable (F x) Pats' RHS'.
+replaceable X Pats RHS :-
+  replace X Pats RHS _ _ _ N, !,
   N > 0.
 
 % [sub-terms X L] L are the sub-terms of X, that is not an application
@@ -236,11 +236,11 @@ sub-terms _ [].
 % [app-rewrite F1 L1 Pats RHS E F2 L2 P N] as replace on F1
 % applied to L1, but the arguments L1 and L2 are in reverse order
 pred app-rewrite term, list term, list pat, pat, term -> term, list term, term, int.
-app-rewrite F1 [] Pats New E F2 [] P N :-
-  replace F1 Pats New E F2 P N.
-app-rewrite F1 [X1|L1] Pats New E F2 [X2|L2] P' N :-
-  replace X1 Pats New E X2 PX NX,
-  app-rewrite F1 L1 Pats New E F2 L2 PF NF,
+app-rewrite F1 [] Pats RHS E F2 [] P N :-
+  replace F1 Pats RHS E F2 P N.
+app-rewrite F1 [X1|L1] Pats RHS E F2 [X2|L2] P' N :-
+  replace X1 Pats RHS E X2 PX NX,
+  app-rewrite F1 L1 Pats RHS E F2 L2 PF NF,
   N is NX + NF,
   optimize-proof N (app [F1|{std.rev [X1|L1]}]) {{ calc.f_equal_equal lp:PF lp:PX }} P'.
 
@@ -271,11 +271,11 @@ preserve-bound-variables T T' :-
 % [replace-lhs G Pats RHS P] P : G has a hole for the goal where the
 % subterms of the left hand side selected by Pats are replaced by RHS
 func replace-lhs term, list pat, pat -> term.
-replace-lhs G Pats New P' :-
+replace-lhs G Pats RHS P' :-
   sides G X1 _, !,
-  std.once (replace X1 Pats New _ X2 P N),
+  std.once (replace X1 Pats RHS _ X2 P N),
   if (N = 0)
-     (explain ==> std.ignore-failure! (replace X1 Pats New _ _ _ _),
+     (explain ==> std.ignore-failure! (replace X1 Pats RHS _ _ _ _),
       coq.ltac.fail _ "calc: cannot find"
        {pats->string Pats} "in" {coq.term->string X1})
      (std.once (use-equation G X1 X2 P P')).
@@ -446,15 +446,15 @@ calc-goal (goal _ _ E0 _ Args as G) GL :-
 % rewrite step if Term is _ A = B, and a transitivity step otherwise. In the
 % latter case there can be no patterns and no names.
 func calc-proof list argument, list string, list argument, term -> term.
-calc-proof ArgsPats Names Term E0 P :- is-rewrite-step? Term Old New, !,
+calc-proof ArgsPats Names Term E0 P :- is-rewrite-step? Term LHS RHS, !,
   parse-patterns ArgsPats Pats0,
-  std.append Pats0 [Old] Pats,
-  std.map [New|Pats] free-variables VarsL,
+  std.append Pats0 [LHS] Pats,
+  std.map [RHS|Pats] free-variables VarsL,
   std.flatten VarsL Vars,
   check-listed Vars Names,
   parse-names Names Vars Cs,
   preserve-bound-variables E0 E,
-  Cs ==> replace-lhs E Pats New P.
+  Cs ==> replace-lhs E Pats RHS P.
 calc-proof _ _ [open-trm N T] _ _ :- wrong-equation? N T, !,
   coq.ltac.fail _ "calc: the term to replace should be given as _ (a) = (b)".
 calc-proof [] [] [open-trm 0 T] E P :- !, transitivity-step-proof E T P.
