@@ -1,0 +1,39 @@
+% The rewrite steps under the map of Corelib, which is also the one of Stdlib, and
+% under fold_left. Corelib has no fold_left: calc.fold_left is our copy of the one of
+% Stdlib, on which we do not depend. In tests/test.v there is the rule to use it for
+% the one of Stdlib. The side goals are for x such that In x L
+
+accumulate "Calc/calc".
+
+% map
+replace-bigop
+  (app [{{ @ListDef.map }}, A, B, fun Nx Tx F1, L1] as T) LHS RHS E
+  (app [{{ @ListDef.map }}, A, B, fun Nx Tx F2, L2]) P' D
+:-
+  replace L1 LHS RHS E L2 PL DL,
+  (@pi-decl Nx Tx x\
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    mk-hyp range Nx {{ calc.In lp:x lp:L1 }} Nh (Th x),
+    @pi-decl Nh (Th x) h\
+      replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
+  P = app [{{ @calc.map_equal }}, A, B, fun Nx Tx F1, fun Nx Tx F2, L1, L2,
+    PL, fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
+  conclude [DL, DF] T P P' D.
+
+% fold_left
+replace-bigop
+  (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F1 x y), L1, I1] as T) LHS RHS E
+  (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F2 x y), L2, I2]) P' D
+:-
+  replace L1 LHS RHS E L2 PL DL,
+  replace I1 LHS RHS E I2 PI DI,
+  (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    instantiate-bound-var Ny y (LHS1 x) (RHS1 x) (LHS2 x y) (RHS2 x y),
+    mk-hyp range Ny {{ calc.In lp:y lp:L1 }} Nh (Th y),
+    @pi-decl Nh (Th y) h\
+      replace (F1 x y) (LHS2 x y) (RHS2 x y) _ (F2 x y) (PF x y h) DF),
+  P = app [{{ @calc.fold_equal }}, A, B,
+    (fun Nx Tx x\ fun Ny Ty y\ F1 x y), (fun Nx Tx x\ fun Ny Ty y\ F2 x y),
+    L1, L2, I1, I2, PL, PI, fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h],
+  conclude [DL, DI, DF] T P P' D.

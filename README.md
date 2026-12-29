@@ -1,13 +1,20 @@
 # Calculational proofs in Rocq
 
-Tactics to write proofs as chains of (in)equalities, implemented in
+[![CI][ci-shield]][ci-link]
+
+[ci-shield]: https://github.com/gares/alixe_internship_2026/actions/workflows/ci.yml/badge.svg?branch=main
+[ci-link]: https://github.com/gares/alixe_internship_2026/actions/workflows/ci.yml
+
+A tactic to write proofs as chains of (in)equalities, implemented in
 [Rocq-Elpi](https://github.com/LPCIC/coq-elpi).
 
-- `step:` makes one step of a chain, by transitivity.
-- `context:` replaces a sub-term, also under binders such as `\sum`.
+The tactic `calc` does two things:
 
-They work well with the `have` of ssreflect, which states an intermediate fact. For
-example:
+- `calc: (_ = t)` is a transitivity step of a chain;
+- `calc i: _ (a) = (b)` is a rewrite step: it replaces a sub-term, also under a
+  binder for `i` such as `\sum`.
+
+For example:
 
 ```coq
 From elpi Require Import elpi.
@@ -16,41 +23,45 @@ From Calc Require Import calc calc_bigop.
 
 Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
 Proof.
-have sum_rev: \sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i).
-  by rw big_nat_rev.
-step: (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
-  by rw mul2n addnn.
-step: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
-  by rw -sum_rev.
-step: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
-  by rw big_split.
-context le_in: (n - i + i) = n.
-  by apply: subnK; move: le_in; rw mem_index_iota.
+calc: (_ = \sum_(0 <= i < n.+1) i       + \sum_(0 <= i < n.+1) i) by rw mul2n addnn.
+calc: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i) by rw big_nat_rev.
+calc: (_ = \sum_(0 <= i < n.+1) (n - i + i)) by rw big_split.
+calc i: _ (n - i + i) = n by rw mem_index_iota ltnS => /subnK.
 by rw sum_nat_const_nat subn0.
 Qed.
 ```
+
+## Meta
+
+- Author(s):
+  - Alixe Dethorey (initial)
+  - Enrico Tassi
+- License: [MIT License](LICENSE)
+- Compatible Rocq/Coq versions: 9.3 or later (tested with 9.3.0)
+- Additional dependencies:
+  - [Rocq-Elpi](https://github.com/LPCIC/coq-elpi) 3.7.0 or later
+  - [MathComp](https://math-comp.github.io) 2.6.0 or later (`boot`), only for
+    `calc_mathcomp`
+- Rocq/Coq namespace: `Calc`
+- Related publication(s): none
+
+The original code is by Alixe Dethorey.
 
 ## Files
 
 - `calc/`: the tactics, without MathComp (opam package `rocq-calc`)
   - [`calc.v`](calc/calc.v): the lemmas and the notations of the tactics
+  - [`calc.elpi`](calc/calc.elpi): the code of the tactic, and of the commands that
+    register relations
+  - [`calc_corelib.elpi`](calc/calc_corelib.elpi): the rules to go under
+    Corelib's `map` and Stdlib's `fold_left`
   - [`relations.db.elpi`](calc/relations.db.elpi): the signature of the database
     `relations.db`
-  - [`add_transitivity.elpi`](calc/add_transitivity.elpi),
-    [`add_inclusion.elpi`](calc/add_inclusion.elpi): the commands that register
-    relations
-  - [`step.elpi`](calc/step.elpi): the tactic `step:`
-  - [`context.elpi`](calc/context.elpi),
-    [`context_tactic.elpi`](calc/context_tactic.elpi): the rules and the tactic
-    `context:`
-  - [`context_lib.elpi`](calc/context_lib.elpi): what is needed to write such
-    rules and to use the database
-  - [`errors.elpi`](calc/errors.elpi): used by the error messages
 - `calc_mathcomp/`: support for MathComp's `\big` operators, `map`, `foldl` and
   order on `nat` (opam package `rocq-calc-mathcomp`)
   - [`calc_bigop.v`](calc_mathcomp/calc_bigop.v): the lemmas
-  - [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi): the rules for `context:`
-    and for the order
+  - [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi): the rules to go under the
+    operators and for the order
 - `tests/`: examples ([`test.v`](tests/test.v)) and error messages
   ([`errors.v`](tests/errors.v))
 
@@ -59,8 +70,8 @@ Each directory has its own `_RocqProject`. Without MathComp, use
 
 ## Building
 
-You need Rocq 9.3 with Rocq-Elpi and MathComp (tested with Rocq 9.3.0, Rocq-Elpi
-3.7.0 and MathComp 2.6.0). Stdlib is not needed. Then run:
+You need Rocq, Rocq-Elpi and MathComp, in the versions given [above](#meta). Stdlib is
+not needed. Then run:
 
 ```
 make
@@ -108,21 +119,17 @@ All the examples below start from this goal:
 \sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = m
 ```
 
-Side goals come first and the main goal comes last. With `by tac`, which can also be
-`by []`, the side goals are solved by the `by` of ssreflect, and only the main goal
-is left.
+Side goals come first and the main goal comes last. Every form can be followed by
+`by tac` or `by []`: then the side goals are solved by the `by` of ssreflect, and only
+the main goal is left.
 
-### `step:`
+### Transitivity steps: `calc: (_ R t)`
 
-| Form | Effect |
-| --- | --- |
-| `step: (_ R t)` | asks to prove `lhs R t`, then continues with `t` as the left-hand side |
-| `step: (_ R t) by tac` | same, proving `lhs R t` with `tac` |
-
-`_` stands for the current left-hand side, which can also be written in full.
+`_` stands for the current left-hand side, `lhs`, which can also be written in full.
+`calc: (_ R t)` asks to prove `lhs R t`, then continues with `t` as the left-hand side.
 
 ```coq
-step: (_ = \sum_(0 <= i < n) 3 * (i + 1)).
+calc: (_ = \sum_(0 <= i < n) 3 * (i + 1)).
 (* 1: \sum_(0 <= i < n) (2 * (i + 1) + (i + 1)) = \sum_(0 <= i < n) 3 * (i + 1)
    2: \sum_(0 <= i < n) 3 * (i + 1) = m *)
 ```
@@ -135,111 +142,161 @@ the chain is over: no goal is left after `lhs R t`.
 loaded, and also the ones of Corelib, written `(_ <= t)%coq_nat` when MathComp is
 loaded. To register other relations, use `Elpi add_transitivity lemma` and
 `Elpi add_inclusion lemma`, where `lemma` is a name, possibly qualified. If the
-two sides of the relation are not its last arguments, add a rule to
-`relation-sides`, as in [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi).
+two sides of the relation are not its last arguments, add a rule to `sides`
+before the default one, as in [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi).
 
-### `context:`
+### Rewrite steps: `calc PATTERNS NAMES: _ (a) = (b)`
 
-`context: (a) = (b)` replaces `a` by `b` in the left-hand side of the goal. The
-terms can mention bound variables, like `i` here, and `a` can contain `_`. There
-is one side goal `a = b` per replaced occurrence, with the bound variables and
-what is known about them (here `i \in index_iota 0 n`) in the context.
-
-In this table `eq` stands for `(i + 1) = (1 + i)`. Every form can be followed by
-`by tac`.
-
-| Form | Where it replaces | Example | New summand |
-| --- | --- | --- | --- |
-| `context: eq` | everywhere | `context: eq` | `2 * (1 + i) + (1 + i)` |
-| `context: [in p] eq` | inside the sub-terms matching `p` | `context: [in (2 * (i + 1))] eq` | `2 * (1 + i) + (i + 1)` |
-| `context: [in p] [in q] eq` | inside `q`, itself inside `p` | `context: [in (_ + _)] [in (2 * _)] eq` | `2 * (1 + i) + (i + 1)` |
-| `context: [in X in C] eq` | inside the sub-term at the position of `X` in `C` | `context: [in X in (_ + X)] eq` | `2 * (i + 1) + (1 + i)` |
-| `context: [in X in C] [in q] eq` | inside `q`, itself inside `X` | `context: [in X in (X + _)] [in (2 * _)] eq` | `2 * (1 + i) + (i + 1)` |
-| `context: [in X in C] [in Y in D] eq` | inside `Y`, where `D` is inside `X` | `context: [in X in (X + _)] [in Y in (2 * Y)] eq` | `2 * (1 + i) + (i + 1)` |
-
-For example:
+Here `_` stands for what is around `a`: all the occurrences of `a` in the left-hand
+side of the goal are replaced by `b`. `a` can contain `_`. There is one side goal
+`a = b` per replaced occurrence.
 
 ```coq
-context: [in X in (_ + X)] (i + 1) = (1 + i).
-(* 1: i + 1 = 1 + i
-   2: \sum_(0 <= i < n) (2 * (i + 1) + (1 + i)) = m *)
-
-context: (i + 1) = (1 + i) by rw addnC.
-(* 1: \sum_(0 <= i < n) (2 * (1 + i) + (1 + i)) = m *)
+calc i: _ (i + 1) = (1 + i).
+(* 1: i \in index_iota 0 n -> i + 1 = 1 + i
+   2: i \in index_iota 0 n -> i + 1 = 1 + i
+   3: \sum_(0 <= i < n) (2 * (1 + i) + (1 + i)) = m *)
 ```
 
-The hypotheses about the bound variable can be named before the colon: first the
-one for the range (`i \in l`), then the one for the filter (`P i`). Both names are
-optional, and `_` discards the hypothesis. This starts from
-`\sum_(0 <= i < n | odd i) i.-1.+1 = m`:
+**Names.** The bound variables occurring in `a`, `b` and in the patterns, like `i` here,
+have to be listed before the colon. They are matched by name with the binders of the
+goal. Each variable can be followed by the names of the hypotheses about it: first the
+one for its range (`i \in l`), then the one for the filter (`P i`). Both are optional: an
+hypothesis without a name, or with name `_`, is left in the goal.
+
+| Form | Names |
+| --- | --- |
+| `calc: _ (a) = (b)` | no bound variable |
+| `calc i: _ (a) = (b)` | `i` is a bound variable |
+| `calc i Hr: _ (a) = (b)` | `Hr` is about the range of `i` |
+| `calc i Hr Hf: _ (a) = (b)` | `Hf` is about the filter of `i` |
+| `calc i _ Hf: _ (a) = (b)` | only the second one has a name |
+| `calc i Hr Hf j Hrj Hfj: _ (a) = (b)` | the same for `i` and `j` |
+
+For example, starting from `\sum_(0 <= i < n | odd i) i.-1.+1 = m`:
 
 ```coq
-context range_i odd_i: (i.-1.+1) = i.
+calc i range_i odd_i: _ (i.-1.+1) = i.
 (* 1: range_i : i \in index_iota 0 n, odd_i : odd i |- i.-1.+1 = i
    2: \sum_(0 <= i < n | odd i) i = m *)
 
-context _ odd_i: (i.-1.+1) = i by rw prednK // odd_gt0.
+calc i _ odd_i: _ (i.-1.+1) = i.
+(* 1: odd_i : odd i |- i \in index_iota 0 n -> i.-1.+1 = i
+   2: \sum_(0 <= i < n | odd i) i = m *)
 ```
 
-In place of a name one can use an intro pattern of Rocq, such as `[H1 H2]`, `->` or
-`?`, possibly followed by a lemma to apply first, as in `H%lemma`. The patterns of
-ssreflect are not supported: for the view `/andP` write `%(elimT andP)`. For
-example, if the filter is `(0 < i) && odd i`:
+**Patterns.** They come before the names, and select where to replace. In this table
+`eq` stands for `_ (i + 1) = (1 + i)`.
 
-```coq
-context _ [i_gt0 _]%(elimT andP): (i.-1.+1) = i by apply: prednK.
-```
+| Form | Where it replaces | Example | New summand |
+| --- | --- | --- | --- |
+| no pattern | everywhere | `calc i: eq` | `2 * (1 + i) + (1 + i)` |
+| `[in p]` | inside the sub-terms matching `p` | `calc [in (2 * _)] i: eq` | `2 * (1 + i) + (i + 1)` |
+| `[in p] [in q]` | inside `q`, itself inside `p` | `calc [in (_ + _)] [in (2 * _)] i: eq` | `2 * (1 + i) + (i + 1)` |
+| `[in X in C]` | inside the sub-term at the position of `X` in `C` | `calc [in X in (_ + X)] i: eq` | `2 * (i + 1) + (1 + i)` |
+| `[in X in C] [in q]` | inside `q`, itself inside `X` | `calc [in X in (X + _)] [in (2 * _)] i: eq` | `2 * (1 + i) + (i + 1)` |
+| `[in X in C] [in Y in D]` | inside `Y`, where `D` is inside `X` | `calc [in X in (X + _)] [in Y in (2 * Y)] i: eq` | `2 * (1 + i) + (i + 1)` |
 
-Under nested operators the names are for the innermost range and filter. The
-hypotheses without a name are called `H`, `H0`, ...
+### Under which binders
 
-Besides `\big` operators, `context:` works under Corelib's `map` (the one of
+Besides `\big` operators, `calc` works under Corelib's `map` (the one of
 Stdlib) and, with `calc_bigop`, under MathComp's `map` and `foldl`. If the
 elements of the list live in an `eqType`, the side goals have `i \in l` in the
-context, as for `\big`. It also works under Stdlib's `fold_left`, but since this
-project does not depend on Stdlib you first have to declare it:
+context, as for `\big`.
 
-```coq
-From Stdlib Require Import List.
-From elpi Require Import elpi.
-From Calc Require Import calc.
-Elpi Accumulate relations.db lp:{{
-  fold-left-symbol {{:gref List.fold_left}}.
-}}.
-```
+To work under another operator, `calc` needs a [rule](#supporting-an-operator) for
+it. For Stdlib's `fold_left` the rule is in [`test.v`](tests/test.v): it is not
+loaded by default, since this project does not depend on Stdlib.
 
 Known limitations:
 
 - Terms and patterns need parentheses, unless they are atomic
   (see [Rocq 9.4](#rocq-94-fewer-parentheses)).
-- `context:` does not replace inside `if`, `match` and `let`, nor in a function
+- `calc` does not replace inside `if`, `match` and `let`, nor in a function
   given to an operator without a lemma: these sub-terms are left unchanged. It
   fails if there is nothing else to replace.
-- Importing `Calc` disables the Ltac expression `context X [t]`, which becomes a
-  syntax error, because of the names in `context X: ..`. The pattern
-  `context X [p]` of `match goal` still works. Tactics that need the expression
-  have to be defined before the import.
+
+## Supporting an operator
+
+To go under an operator one needs a lemma, and a rule that applies it. For example,
+this is the lemma of MathComp for `\big` without a filter, when the elements of the
+list live in an `eqType`:
+
+```coq
+eq_big_seq :
+  forall [R : Type] [idx : R] [op : R -> R -> R] [I : eqType] [r : seq I]
+    [F1 : I -> R] (F2 : I -> R),
+  {in r, F1 =1 F2} ->
+  \big[op/idx]_(i <- r) F1 i = \big[op/idx]_(i <- r) F2 i
+```
+
+And this is its rule, from [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi):
+
+```prolog
+replace-bigop
+  % Inputs: the term to rewrite, that we call T, and the two sides of the equation
+  % given by the user. The body is F1 x, there is no filter (true), and the bound
+  % variable has name Nx and type Tx. The last input is not used, see below.
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F1 x]] as T) LHS RHS _
+  % Outputs: T with F2 in place of F1, the proof P' that they are equal, and the
+  % boolean D, that tells if something was replaced.
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F2 x]]) P' D
+:-
+  % The lemma needs an eqType. If A is not one, the next rules are tried.
+  eqtype? A,
+  % Go under the binder: x is a new variable, with the name and the type of the
+  % bound one.
+  (@pi-decl Nx Tx x\
+    % The user calls this variable i, as in calc i: _ (i + 1) = (1 + i). Put x in
+    % place of i in the two sides of the equation.
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    % The lemma lets us assume that x is in L. Th x is this hypothesis, and Nh its
+    % name: the one given by the user after i, if any.
+    mk-hyp range Nx {{ lp:x \in lp:L }} Nh (Th x),
+    % Assume it: h is its proof.
+    @pi-decl Nh (Th x) h\
+      % Rewrite in the body: PF x h proves F1 x = F2 x. The _ is the side goal, a new
+      % one since it can depend on x and h.
+      replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
+  % The proof is the lemma, applied to all its arguments in the order of its
+  % statement. The _ is the eqType: unification finds it.
+  P = app [{{ @eq_big_seq }}, R, Idx, Op, _, L, fun Nx Tx F1, fun Nx Tx F2,
+    fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
+  % If nothing was replaced the proof P' is just reflexivity, otherwise it is P.
+  conclude [DF] T P P' D.
+```
+
+If the operator has other arguments where to rewrite, the rule also calls `replace` on
+each of them. See the rule for `map` in
+[`calc_corelib.elpi`](calc/calc_corelib.elpi), and the description of `replace-bigop`
+in [`relations.db.elpi`](calc/relations.db.elpi). To add a rule, write it in
+
+```coq
+Elpi Accumulate relations.db lp:{{
+  replace-bigop .. :- ..
+}}.
+```
 
 ## Rocq 9.4: fewer parentheses
 
-With Rocq 9.3 both sides of the equation given to `context:` need parentheses,
-unless they are atomic:
+With Rocq 9.3 the term given to `calc` needs parentheses, unless its parts are atomic:
 
 ```coq
-context: (a + b) = (c + d).
+calc: (_ = c + d).
+calc: _ (a + b) = (c + d).
 ```
 
 Rocq 9.4 lets tactic notations give a precedence level to their arguments, as in
-`uconstr60` ([rocq#22329](https://github.com/rocq-prover/rocq/pull/22329)), which
-makes this possible:
+`uconstr200` ([rocq#22329](https://github.com/rocq-prover/rocq/pull/22329)), which
+should make this possible:
 
 ```coq
-context: a + b = c + d.
+calc: _ = c + d.
+calc: _ (a + b) = c + d.
 ```
 
-To enable it, replace `uconstr(a)` and `uconstr(b)` by `uconstr60(a)` and
-`uconstr60(b)` in the notations at the end of [`calc.v`](calc/calc.v). This does not
-work with Rocq 9.3. Existing scripts keep working.
-
-This is level 60, the first one below `=` (level 70) in Rocq's grammar. Terms at
-level 70 or more, such as `x <= y`, still need parentheses.
+What to change is explained in the notations at the end of [`calc.v`](calc/calc.v). It
+has not been tried yet, and does not work with Rocq 9.3. Existing scripts should keep
+working.

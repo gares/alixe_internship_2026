@@ -1,5 +1,7 @@
 # To do
 
+`step:` and `context:`, in the items below, are now both called `calc` (item 24).
+
 ## First, in this order
 
 1. [x] Error messages: fix the typo "fullfill", and say what went wrong rather than
@@ -47,15 +49,15 @@
       `context Hrange [Hp ->]: (a) = (b)`. They are declared as
       `simple_intropattern_list(ps)` and run by `intros ps`, since `move=>` does not
       accept a list. These are the patterns of Rocq: `/eqP`, `{}H` and `//` are
-      syntax errors, unless the ssreflect plugin is changed (item 22).
+      syntax errors, unless the ssreflect plugin is changed (item 22). Removed by item
+      24: only names are accepted, since variables are matched by name.
 15. [x] `step:`: when the last goal follows directly from the step, do not leave it
       to the user (see the comment in `calc/step.elpi`).
 
 ## Rocq 9.4
 
-16. [ ] Use `uconstr60` in the `context:` notations, as explained in the comment at the
-      end of `calc/calc.v`: fewer parentheses are needed. It has not been tried on 9.4
-      since the colon was added.
+16. [ ] Use `uconstr200` in the `calc` notations, as explained in the comment at the end
+      of `calc/calc.v`: fewer parentheses are needed. It has not been tried on 9.4.
 17. [ ] Add Rocq 9.4 to the CI.
 
 ## Cleanup
@@ -73,31 +75,18 @@
 21. [ ] Rocq 9.4: `uconstr69` in a tactic notation is accepted, but then raises
       `Anomaly "Uncaught exception Failure("unknown level 69")"` if no notation at
       level 69 is loaded.
-22. [ ] Rocq, ssreflect plugin (`plugins/ssr/ssrparser.mlg`): let `move=> p` accept a
-      variable `p` bound to ssreflect patterns, so that `context` can take
-      them before the `:`. This should work, for example with `foo /eqP ->`:
-
-      ```coq
-      Tactic Notation "foo" ssripats(p) := move=> p.
-      ```
-
-      Today `ssripats(p)` parses the patterns, but `move=> p` fails with "Ltac
-      variable p is bound to .. of type list which cannot be coerced to an
-      introduction pattern". The reason is that `interp_ipat`, on `IPatId id` with
-      `id` an Ltac variable, only calls `interp_introid`, which expects a standard
-      intro pattern. The change:
-      - when the variable is bound to a value of type `ssripat` (a list of
-        `ssripatrep`), return this list, which is already interpreted; otherwise
-        do as today;
-      - one pattern can then become many: splice the result (`List.concat_map`
-        rather than `List.map`) in `interp_ipats` and in the branches of
-        `IPatCase`, `IPatDispatch` and `IPatInj`;
-      - `interp_ipat` is also exported (module `Internal`) with a single pattern
-        as result: keep its type, or update its users;
-      - add tests for a variable at top level, inside `[..|..]`, and bound to no
-        pattern at all.
+22. [x] Rocq, ssreflect plugin: let `move=> p` accept a variable `p` bound to ssreflect
+      patterns, to have them before the colon. Dropped: since item 24 only names are
+      accepted there.
 
 ## Release
 
 23. [ ] Push, and check that the CI passes on GitHub: so far its script was only run
       by hand in the Docker image.
+
+## Syntax
+
+24. [x] A single tactic `calc` in place of `step:` and `context:`. `calc: (_ = t)` is a
+      transitivity step and `calc [in p] i Hr Hf: _ (a) = (b)` a rewrite step, where
+      the bound variables, matched by name, are followed by the names of their hypotheses.
+      The ones without a name are left in the goal.

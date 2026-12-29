@@ -18,8 +18,10 @@ calc: build-calc
 calc_mathcomp: build-calc_mathcomp
 tests: build-tests
 
-# Only when building from the root: the opam packages use the installed files.
-ifeq ($(filter build-%,$(MAKECMDGOALS)),)
+# Only when building from the root: the opam packages use the installed files, and
+# not the ones in calc, see calc_mathcomp/Makefile.coq.local.
+ifeq ($(filter build-% install-%,$(MAKECMDGOALS)),)
+export CALC_FROM_SOURCES = yes
 build-calc_mathcomp: build-calc
 build-tests: build-calc_mathcomp
 endif
@@ -29,14 +31,13 @@ $(DIRS:%=build-%): build-%: %/Makefile.coq
 
 # The packages are installed as findlib packages, and also in user-contrib, where
 # they are found without passing -package to rocq (--legacy-support). A package can
-# only have one -Q: calc_mathcomp/Makefile.coq.local adds the one for ../calc.
+# only have one -Q: the Makefile.coq.local files add the one for ../calc.
 calc/Makefile.coq: FLAGS = --rocq-package rocq-calc --legacy-support \
   --description "Tactics to write calculational proofs in Rocq"
 calc_mathcomp/Makefile.coq: FLAGS = --rocq-package rocq-calc-mathcomp \
   --legacy-support -package rocq-calc \
   --description "Calculational proofs in Rocq: support for MathComp"
-tests/Makefile.coq: FLAGS = -Q ../calc Calc -Q ../calc_mathcomp Calc \
-  --no-rocq-package-warning
+tests/Makefile.coq: FLAGS = -Q ../calc_mathcomp Calc --no-rocq-package-warning
 
 $(DIRS:%=%/Makefile.coq): %/Makefile.coq: %/_RocqProject Makefile
 	cd $* && $(RUN) rocq makefile $(FLAGS) $$(grep -v '\.\./' _RocqProject) -o Makefile.coq

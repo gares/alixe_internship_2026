@@ -1,0 +1,526 @@
+% The code of the tactic calc and of the commands add_transitivity and
+% add_inclusion. It is loaded in the database relations.db, see calc.v.
+%
+% Files adding rules to the database accumulate this one, hence its quotations are
+% read again in the context of these files: use names that are always valid, as
+% the ones of Corelib and calc.xxx for the ones of calc.v.
+
+accumulate "Calc/relations.db".
+
+%%% helpers %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% [diagnostic->string D S] S is the error message in D
+func diagnostic->string diagnostic -> string.
+diagnostic->string (error S) S :- !.
+diagnostic->string ok "unknown error".
+
+% [conclude Ds X P P' D] the last step of a rule of replace: P proves X = Y, where Y
+% is X with some sub-terms replaced. Ds has one bool for each sub-term, tt if something
+% was replaced in it, and D is tt if one of them is. If D is ff then Y is X, and P'
+% is just reflexivity. Otherwise P' is P.
+func conclude list bool, term, term -> term, bool.
+conclude Ds _ P P tt :- std.mem! Ds tt, !.
+conclude _ X _ {{ Logic.eq_refl lp:X }} ff.
+
+% [instantiate-bound-var Nx X LHS RHS LHS' RHS'] the user writes i in a term
+% to talk about the variable bound by \sum_(i < n). When we enter the \sum, Nx is
+% the name i and X is the variable: LHS' and RHS' are LHS and RHS with X for i.
+pred instantiate-bound-var name, term, list pat, pat -> list pat, pat.
+instantiate-bound-var Nx X LHS RHS LHS' RHS' :-
+  instantiate Nx X RHS RHS',
+  std.map LHS (instantiate Nx X) LHS'.
+
+% [instantiate Nx X P P'] the same for a single term P. If P does not use the
+% variable of name Nx, then P' is P.
+pred instantiate name, term, pat -> pat.
+instantiate _ _ (pat 0 T) (pat 0 T).
+instantiate _ _ (in-pat 0 T) (in-pat 0 T).
+instantiate Nx X (pat N F) (pat M F1) :-
+  remove-binder-for Nx X F F1,
+  M is N - 1.
+instantiate Nx X (in-pat N (fun Ny Ty F)) (in-pat M (fun Ny Ty F1)) :-
+  @pi-decl Ny Ty y\ instantiate Nx X (pat N (F y)) (pat M (F1 y)).
+instantiate _ _ P P.
+
+% [remove-binder-for Nx X F F'] F starts with one fun for each variable the user
+% wrote: F' is F without the fun of name Nx, and with X in place of its variable.
+% It fails if no fun has that name.
+pred remove-binder-for name, term, term -> term.
+remove-binder-for Nx X (fun Ny _ F) (F X) :-
+  coq.name->id Nx ID,
+  coq.name->id Ny ID.
+remove-binder-for Nx X (fun Ny Ty F) (fun Ny Ty F1) :-
+  @pi-decl Ny Ty y\ remove-binder-for Nx X (F y) (F1 y).
+
+% [fresh-name N Ty M] M is based on N but fresh in the current proof context
+func fresh-name name, term -> name.
+fresh-name N Ty M :-
+  coq.ltac.fresh-id {coq.name->id N} Ty ID,
+  coq.id->name ID M.
+
+% The hypotheses that the lemma for an operator can give on a variable: one for the
+% range, as x \in l, and one for the filter, as P x.
+data hyp-kind.
+symb range  : hyp-kind.
+symb filter : hyp-kind.
+
+% [given-name X K N] the user gives the name N to the hypothesis K on the variable
+% X. It has no rules: the tactic assumes them, see parse-names.
+pred given-name string, hyp-kind -> string.
+
+% [used-name ID T] ID is in the proof context. A fresh name is also different from
+% the ones of the global constants, that can be used
+pred used-name string, term.
+used-name ID T :-
+  not (coq.ltac.fresh-id ID T ID),
+  coq.locate-all ID [].
+
+% [mk-hyp K Nx T N T'] makes the hypothesis K, of type T, on the bound variable Nx.
+% N is its name: the one given by the user, or a fresh one. In the latter case T' is
+% marked by calc.unnamed: the hypothesis is then left in the goal, see side_goal.
+% T' is T without holes for the implicit arguments. It must have none: they would
+% be shared by the terms elaborated later under that hypothesis, and are lost on
+% backtracking.
+func mk-hyp hyp-kind, name, term -> name, term.
+mk-hyp K Nx T N T' :-
+  std.assert-ok! (coq.elaborate-ty-skeleton T _ T1) "calc: ill-typed hypothesis",
+  coq.name->id Nx X,
+  if (given-name X K ID)
+     (T' = T1,
+      if (used-name ID T')
+         (coq.ltac.fail _ "calc: the name" ID "is already used")
+         (coq.id->name ID N))
+     (T' = {{ calc.unnamed lp:T1 }},
+      fresh-name `H` T' N).
+
+%%% transitivity steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% [last-transitivity-step G GL P] P : G ends the chain, since GL is G or implies
+% it. The only goal for the user is GL. Both have the same right hand side, which
+% is not _ since that would be the same as any other.
+pred last-transitivity-step term, term -> term.
+last-transitivity-step G GL {{ calc.chainEnd _ _ }} :-
+  same-rhs G GL,
+  G = GL.
+last-transitivity-step G GL {{ calc.chainEnd (lp:IF _) _ }} :-
+  same-rhs G GL,
+  incl GL G IF.
+
+% [transitivity-step G GL P] P : G is a transitivity step with first premise GL
+pred transitivity-step term, term -> term.
+
+% Directly apply one transitivity rule
+transitivity-step G GL {{ lp:TF _ _ }} :-
+  trans G GL _ TF.
+
+transitivity-step G GL {{ lp:TF (lp:IF _) _ }} :-
+  incl GL I IF,
+  trans G I _ TF.
+
+% [same-rhs G GL] the relations G and GL have the same right hand side
+pred same-rhs term, term.
+same-rhs G GL :-
+  sides GL _ Y,
+  not (var Y),
+  sides G _ Y.
+
+% [premise F GL] GL is the relation F given by the user, elaborated only if
+% needed. For example x <= y is in bool in MathComp, and is_true is missing.
+pred premise term -> term.
+premise F F.
+premise F GL :- coq.elaborate-ty-skeleton F _ GL ok.
+
+% [use-goal-lhs G GL] if the left hand side of GL is _, it is the one of G
+func use-goal-lhs term, term.
+use-goal-lhs G GL :- sides GL X _, var X, sides G X _, !.
+use-goal-lhs _ _.
+
+% [transitivity-step-proof G F P] P : G is a transitivity step, or the last
+% one, with first premise F
+func transitivity-step-proof term, term -> term.
+transitivity-step-proof G F P :-
+  std.once (
+    (premise F GL, use-goal-lhs G GL, last-transitivity-step G GL P) ;
+    (premise F GL, use-goal-lhs G GL, transitivity-step G GL P)), !.
+transitivity-step-proof G F _ :-
+  coq.ltac.fail _ "calc: no lemma to prove" {coq.term->string G} "from"
+    {coq.term->string F} "(see Elpi add_transitivity and Elpi add_inclusion)".
+
+%%% rewrite steps: inside a term %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% [explain] when it holds, replace fails with an error message if a term to
+% replace is in a sub-term it cannot traverse, which is otherwise left unchanged.
+% It has no rules: replace-lhs assumes it to look for the reason of a failure.
+pred explain.
+
+% [replace T LHS RHS E T' P D] P : T = T' where the occurrences of LHS are replaced,
+% each one justified by the hole E. D is tt if there is at least one, otherwise it is
+% ff and T' is T. For the operators see replace-bigop.
+pred replace term, list pat, pat, term -> term, term, bool.
+
+% In C the position of X is marked, since the elaboration gives new holes
+replace T [in-pat 0 (fun Nx _ C)|LHS] RHS E T' P' D :-
+  coq.typecheck T Ty ok,
+  coq.elaborate-skeleton (C {{ calc.rewrite_position _ }}) Ty C' ok,
+  (pi x\ (pi A B\ copy {{ @calc.rewrite_position lp:A lp:B }} x :- !) ==> copy C' (F x)),
+  T = F T1,
+  not (var T1),
+  replace T1 LHS RHS E T2 P DT,
+  DT = tt,
+  T' = F T2,
+  coq.typecheck T1 Tx ok,
+  conclude [DT] T {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P' D.
+
+replace T [pat 0 LHS] (pat 0 RHS) E RHS' E tt :-
+  coq.typecheck T Ty ok,
+  coq.elaborate-skeleton LHS Ty LHS' ok,
+  coq.elaborate-skeleton RHS Ty RHS' ok,
+  T = LHS'.
+
+replace T [pat 0 In|LHS] RHS E T' P D :-
+  coq.typecheck T Ty ok,
+  coq.elaborate-skeleton In Ty In' ok,
+  T = In',
+  replace T LHS RHS E T' P D.
+
+replace T LHS RHS E T' P D :-
+  replace-bigop T LHS RHS E T' P D.
+
+replace
+  (app [fun Nx Tx F1,X1|L1] as T) LHS RHS E
+  (app [fun Nx Tx F2,X2|L2]) P' D
+:-
+  replace X1 LHS RHS E X2 PX DX,
+  (@pi-decl Nx Tx x\
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    replace (app [F1 x|L1]) (LHS1 x) (RHS1 x) _ (app [F2 x|L2]) (PF x) DF),
+  conclude [DF, DX] T {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P' D.
+
+replace (app [F1|L1] as T) LHS RHS _ _ _ _ :-
+  explain,
+  not (F1 = fun _ _ _),
+  std.exists L1 (x\ x = fun _ _ _, replaceable x LHS RHS),
+  coq.ltac.fail _ "calc: no lemma to go under the binder of"
+    {coq.term->string F1} "in" {coq.term->string T}.
+
+replace (app [F1|L1] as T) LHS RHS E (app [F2|L2]) P' D :-
+  app-rewrite F1 {std.rev L1} LHS RHS E F2 L2R P DA,
+  std.rev L2R L2,
+  conclude [DA] T P P' D.
+
+replace T _ _ _ T {{ Logic.eq_refl lp:T }} ff :- name T.
+replace (global _ as C) _ _ _ C {{ @Logic.eq_refl Type lp:C }} ff :-
+  coq.typecheck-ty C _ ok.
+replace (global _ as C) _ _ _ C {{ Logic.eq_refl lp:C }} ff.
+replace T LHS RHS _ _ _ _ :-
+  explain,
+  std.exists {sub-terms T} (x\ replaceable x LHS RHS),
+  coq.ltac.fail _ "calc: cannot replace inside" {coq.term->string T}.
+% All other terms are left unchanged
+replace T _ _ _ T {{ Logic.eq_refl lp:T }} ff.
+
+% [replaceable X LHS RHS] X contains a term to replace, also below fun
+pred replaceable term, list pat, pat.
+replaceable (fun Nx Tx F) LHS RHS :- !,
+  @pi-decl Nx Tx x\ sigma LHS' RHS'\
+    instantiate-bound-var Nx x LHS RHS LHS' RHS',
+    replaceable (F x) LHS' RHS'.
+replaceable X LHS RHS :-
+  replace X LHS RHS _ _ _ D, !,
+  D = tt.
+
+% [sub-terms X L] L are the sub-terms of X, that is not an application
+func sub-terms term -> list term.
+sub-terms (fun _ _ _ as X) [X] :- !.
+sub-terms (match T _ Bs) [T|Bs] :- !.
+sub-terms (let Nx Tx B F) [B, fun Nx Tx F] :- !.
+sub-terms (prod Nx Tx F) [Tx, fun Nx Tx F] :- !.
+sub-terms (fix Nx _ Tx F) [fun Nx Tx F] :- !.
+sub-terms _ [].
+
+% [app-rewrite F1 L1 LHS RHS E F2 L2 P D] as replace on F1
+% applied to L1, but the arguments L1 and L2 are in reverse order
+pred app-rewrite term, list term, list pat, pat, term -> term, list term, term, bool.
+app-rewrite F1 [] LHS RHS E F2 [] P D :-
+  replace F1 LHS RHS E F2 P D.
+app-rewrite F1 [X1|L1] LHS RHS E F2 [X2|L2] P' D :-
+  replace X1 LHS RHS E X2 PX DX,
+  app-rewrite F1 L1 LHS RHS E F2 L2 PF DF,
+  conclude [DX, DF] (app [F1|{std.rev [X1|L1]}]) {{ calc.f_equal_equal lp:PF lp:PX }} P' D.
+
+%%% rewrite steps: in the left hand side of the goal %%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% [preserve-bound-variables T T'] T' is T where bound variables have the name
+% they are printed with, that is the one used in the terms of the user
+func preserve-bound-variables term -> term.
+preserve-bound-variables T T' :-
+  (pi N Ty F N1 Ty1 F1\
+    copy (fun N Ty F) (fun N1 Ty1 F1) :- !,
+      copy Ty Ty1,
+      fresh-name N Ty N1,
+      @pi-decl N1 Ty1 x\ copy (F x) (F1 x)) ==>
+  (pi N Ty B F N1 Ty1 B1 F1\
+    copy (let N Ty B F) (let N1 Ty1 B1 F1) :- !,
+      copy Ty Ty1,
+      copy B B1,
+      fresh-name N Ty N1,
+      @pi-decl N1 Ty1 x\ copy (F x) (F1 x)) ==>
+  (pi N Ty F N1 Ty1 F1\
+    copy (prod N Ty F) (prod N1 Ty1 F1) :- !,
+      copy Ty Ty1,
+      fresh-name N Ty N1,
+      @pi-decl N1 Ty1 x\ copy (F x) (F1 x)) ==>
+  copy T T'.
+
+% [replace-lhs G LHS RHS P] P : G has a hole for the goal where the
+% subterms of its left hand side selected by LHS are replaced by RHS. In LHS there
+% are the patterns [in ..] and then the term to replace.
+func replace-lhs term, list pat, pat -> term.
+replace-lhs G LHS RHS P' :-
+  sides G T _, !,
+  std.once (replace T LHS RHS _ T' P D),
+  if (D = ff)
+     (explain ==> std.ignore-failure! (replace T LHS RHS _ _ _ _),
+      coq.ltac.fail _ "calc: cannot find"
+       {pats->string LHS} "in" {coq.term->string T})
+     (std.once (use-equation G T T' P P')).
+replace-lhs G _ _ _ :-
+  coq.ltac.fail _ "calc: the goal is not a relation:" {coq.term->string G}.
+
+% [use-equation G T T' P P'] P' : G uses P : T = T'
+pred use-equation term, term, term, term -> term.
+use-equation G T T' P {{ lp:TF lp:P _ }} :-
+  trans G {{ lp:T = lp:T' }} _ TF.
+use-equation G T T' P {{ lp:TF (lp:IF lp:P) _ }} :-
+  incl {{ lp:T = lp:T' }} I IF,
+  trans G I _ TF.
+use-equation G _ _ _ _ :-
+  coq.ltac.fail _ "calc: cannot replace in the left hand side of"
+    {coq.term->string G} "(see Elpi add_transitivity and Elpi add_inclusion)".
+
+% [pats->string Pats S] S describes the patterns, the last one being the term to
+% replace
+func pats->string list pat -> string.
+pats->string [P] S :- !, pat->string P S.
+pats->string [P|PS] S :-
+  S is {pats->string PS} ^ " inside " ^ {pat->string P}.
+
+% [pat->string P S] S describes P, as (t) or as X in (t)
+func pat->string pat -> string.
+pat->string (pat N T) S :- S is "(" ^ {body->string N T} ^ ")".
+pat->string (in-pat N (fun Nx _ _ as T)) S :-
+  M is N + 1,
+  S is {coq.name->id Nx} ^ " in (" ^ {body->string M T} ^ ")".
+
+% [body->string N T S] S is T without the first N abstractions
+func body->string int, term -> string.
+body->string 0 T S :- !, coq.term->string T S.
+body->string N (fun Nx Ty F) S :-
+  M is N - 1,
+  @pi-decl Nx Ty x\ body->string M (F x) S.
+
+%%% the arguments of the tactic %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% They are the patterns given with [in ..], ":", the names, ":" and the term. The
+% names are given as terms, so that _ is accepted. The term _ (A) = (B) can be
+% given as A and B, see the notations in calc.v.
+
+% [parse-patterns Args Pats] Pats are the patterns in Args: [in t] is given as the
+% term t, and [in X in t] as the string X followed by t, where X is a free variable
+func parse-patterns list argument -> list pat.
+parse-patterns [] [].
+parse-patterns [open-trm N T|L] [pat N T|Pats] :-
+  parse-patterns L Pats.
+parse-patterns [str X,open-trm N F|L] [in-pat M (fun Nx _ F')|Pats] :-
+  parse-patterns L Pats,
+  coq.string->name X Nx,
+  @pi-decl Nx _ x\
+    std.once (instantiate Nx x (pat N F) (pat M (F' x))).
+
+% [is-rewrite-step? L A B] L is the term _ A = B, the rewrite step that replaces A
+% by B. It fails if L is any other term, such as a transitivity step.
+pred is-rewrite-step? list argument -> pat, pat.
+is-rewrite-step? [open-trm N A,open-trm M B] (pat N A) (pat M B).
+is-rewrite-step? [open-trm N T] (pat N A) (pat N B) :- parse-equation N T A B.
+
+% [parse-equation N T A B] T is the term _ A = B under N abstractions, that are kept
+% in A and in B. It fails if T has another form.
+pred parse-equation int, term -> term, term.
+parse-equation 0 {{ lp:L = lp:B }} A B :- !, applied-hole L [A].
+parse-equation N (fun Nx Tx F) (fun Nx Tx A) (fun Nx Tx B) :-
+  M is N - 1,
+  @pi-decl Nx Tx x\ parse-equation M (F x) (A x) (B x).
+
+% [applied-hole T L] T is _ applied to L
+func applied-hole term -> list term.
+applied-hole T L :- not (var T), T = app [H|L], var H.
+
+% [wrong-equation? N T] the left hand side of T is _ applied to something
+pred wrong-equation? int, term.
+wrong-equation? 0 T :- !, (sides T L _ ; sides {{ is_true lp:T }} L _), applied-hole L _.
+wrong-equation? N (fun Nx Tx F) :-
+  M is N - 1,
+  @pi-decl Nx Tx x\ wrong-equation? M (F x).
+
+% [free-variables P L] L are the names of the variables P is open on
+func free-variables pat -> list string.
+free-variables (pat N T) L :- abstractions N T L.
+free-variables (in-pat N (fun Nx Tx F)) L :-
+  @pi-decl Nx Tx x\ abstractions N (F x) L.
+
+% [abstractions N T L] L are the names of the first N abstractions of T
+func abstractions int, term -> list string.
+abstractions 0 _ [] :- !.
+abstractions N (fun Nx Tx F) [ID|L] :-
+  M is N - 1,
+  coq.name->id Nx ID,
+  @pi-decl Nx Tx x\ abstractions M (F x) L.
+
+% [parse-name A ID] ID is the name A, or "_"
+func parse-name argument -> string.
+parse-name (open-trm 0 T) "_" :- var T, !.
+parse-name (open-trm 0 T) ID :- name T, !, decl T N _, !, coq.name->id N ID.
+parse-name (open-trm 0 (global GR)) ID :- !, coq.gref->id GR ID.
+parse-name (open-trm 1 (fun N _ x\ x)) ID :- !, coq.name->id N ID.
+parse-name (open-trm N T) _ :-
+  coq.ltac.fail _ "calc: not a name:" {body->string N T}.
+
+% [parse-names L Vars Cs] Cs are the clauses for given-name: in L each variable, one
+% of Vars, comes before the names of its hypotheses
+func parse-names list string, list string -> list prop.
+parse-names [] _ [].
+parse-names [X|L] Vars Cs :- std.mem! Vars X, !,
+  hyp-names L Vars Hs R,
+  given-names X Hs Cs1,
+  parse-names R Vars Cs2,
+  std.append Cs1 Cs2 Cs.
+parse-names [X|_] _ _ :-
+  coq.ltac.fail _ "calc:" X "is not a variable of the terms".
+
+% [hyp-names L Vars Hs R] Hs are the names in L before the next variable
+func hyp-names list string, list string -> list string, list string.
+hyp-names [N|L] Vars [N|Hs] R :- not (std.mem! Vars N), !, hyp-names L Vars Hs R.
+hyp-names L _ [] L.
+
+% [given-names X Hs Cs] Cs are the clauses for given-name when the variable X is
+% followed by the names Hs: at most two, the first one for the range
+func given-names string, list string -> list prop.
+given-names _ [] [] :- !.
+given-names X [R] Cs :- !, given-name-for X range R Cs.
+given-names X [R,F] Cs :- !,
+  given-name-for X range R Cs1,
+  given-name-for X filter F Cs2,
+  std.append Cs1 Cs2 Cs.
+given-names X _ _ :-
+  coq.ltac.fail _ "calc: too many names after" X
+    "(one for its range and one for its filter)".
+
+% [given-name-for X K N Cs] Cs is the clause saying that N is the name of the
+% hypothesis K on X. There is none if N is _, as if the user gave no name.
+func given-name-for string, hyp-kind, string -> list prop.
+given-name-for _ _ "_" [] :- !.
+given-name-for X K N [given-name X K N].
+
+% [check-listed Vars Names] all the variables Vars are in Names, or it is an error
+func check-listed list string, list string.
+check-listed Vars Names :-
+  std.forall Vars (x\
+    if (std.mem! Names x) true
+       (coq.ltac.fail _ "calc: the variable" x "has to be listed before the colon")).
+
+% [split-args Args L R] Args is L ":" R
+func split-args list argument -> list argument, list argument.
+split-args [str ":"|R] [] R :- !.
+split-args [A|Args] [A|L] R :- split-args Args L R.
+
+%%% the tactic %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% [calc-goal G GL] solves G, whose arguments are the ones given to the tactic. GL
+% are the new goals: first the side goals and then the main one.
+func calc-goal goal -> list sealed-goal.
+calc-goal (goal _ _ E0 _ Args as G) GL :-
+  split-args Args ArgsPats Args1,
+  split-args Args1 ArgsNames Term,
+  std.map ArgsNames parse-name Names,
+  calc-proof ArgsPats Names Term E0 P,
+  if (refine P G GL) true (
+    coq.elaborate-skeleton P E0 _ D,
+    coq.ltac.fail _ "calc: the proof does not typecheck:" {diagnostic->string D}).
+
+% [calc-proof ArgsPats Names Term G P] P : G, with a hole for each new goal, is a
+% rewrite step if Term is _ A = B, and a transitivity step otherwise. In the
+% latter case there can be no patterns and no names.
+func calc-proof list argument, list string, list argument, term -> term.
+calc-proof ArgsPats Names Term E0 P :- is-rewrite-step? Term T RHS, !,
+  parse-patterns ArgsPats Pats,
+  std.append Pats [T] LHS,
+  std.map [RHS|LHS] free-variables VarsL,
+  std.flatten VarsL Vars,
+  check-listed Vars Names,
+  parse-names Names Vars Cs,
+  preserve-bound-variables E0 E,
+  Cs ==> replace-lhs E LHS RHS P.
+calc-proof _ _ [open-trm N T] _ _ :- wrong-equation? N T, !,
+  coq.ltac.fail _ "calc: the term to replace should be given as _ (a) = (b)".
+calc-proof [] [] [open-trm 0 T] E P :- !, transitivity-step-proof E T P.
+calc-proof [] [] [open-trm N T] _ _ :- !,
+  coq.ltac.fail _ "calc: unknown variables:"
+    {std.string.concat " " {abstractions N T}}.
+calc-proof _ _ _ _ _ :-
+  coq.ltac.fail _
+    "calc: patterns and names can only be used with a term _ (a) = (b)".
+
+%%% the commands %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% [trans-clause Ty P C] C is the clause for trans given by the lemma P : Ty
+func trans-clause term, term -> prop.
+trans-clause (prod N T x\ prod _ (GL x) y\ prod _ (GR x y) z\ G x y z) P (pi x\ C x) :- !,
+  @pi-decl N T x\ sigma P'\
+    coq.mk-app P [x] P',
+    trans-clause (prod _ (GL x) y\ prod _ (GR x y) z\ G x y z) P' (C x).
+trans-clause {{ lp:GL -> lp:GR -> lp:G }} P (trans G GL GR P) :- !,
+  sides GL X Y,
+  sides GR Y Z,
+  sides G X Z.
+trans-clause T P C :-
+  whd1 T T',
+  trans-clause T' P C.
+
+% [add-transitivity Args] the command add_transitivity: adds to the database the
+% clause for trans given by the lemma whose name is in Args
+func add-transitivity list argument.
+add-transitivity [str Lemma] :- !,
+  coq.env.global {coq.locate Lemma} P,
+  coq.typecheck P Ty ok,
+  if (trans-clause Ty P C) true (
+    coq.error "add_transitivity: the statement of" Lemma "is" {coq.term->string Ty}
+      "but it should be of the form forall .., x R1 y -> y R2 z -> x R z"
+      "where each relation is applied to x, y and z as last arguments"),
+  coq.elpi.accumulate _ "relations.db" (clause _ _ C).
+add-transitivity _ :- coq.error "Usage: Elpi add_transitivity lemma-name".
+
+% [mk-inclusion-clause Ty P C] C is the clause for incl given by the lemma P : Ty
+func mk-inclusion-clause term, term -> prop.
+mk-inclusion-clause (prod N T x\ prod _ (GL x) y\ G x y) P (pi x\ C x) :- !,
+  @pi-decl N T x\ sigma P'\
+    coq.mk-app P [x] P',
+    mk-inclusion-clause (prod _ (GL x) y\ G x y) P' (C x).
+mk-inclusion-clause {{ lp:GL -> lp:G }} P (incl GL G P) :- !,
+  sides GL X Y,
+  sides G X Y.
+mk-inclusion-clause T P C :-
+  whd1 T T',
+  mk-inclusion-clause T' P C.
+
+% [add-inclusion Args] the command add_inclusion: adds to the database the clause
+% for incl given by the lemma whose name is in Args
+func add-inclusion list argument.
+add-inclusion [str Lemma] :- !,
+  coq.env.global {coq.locate Lemma} P,
+  coq.typecheck P Ty ok,
+  if (mk-inclusion-clause Ty P C) true (
+    coq.error "add_inclusion: the statement of" Lemma "is" {coq.term->string Ty}
+      "but it should be of the form forall .., x R1 y -> x R y"
+      "where each relation is applied to x and y as last arguments"),
+  coq.elpi.accumulate _ "relations.db" (clause _ _ C).
+add-inclusion _ :- coq.error "Usage: Elpi add_inclusion lemma-name".

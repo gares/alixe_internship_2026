@@ -1,11 +1,14 @@
-% The signature of the database relations.db: no code here, see context_lib.elpi
-% for what is needed to write rules for step-by-context-aux.
+% The signature of the database relations.db: the only code here is the default rule
+% for sides, see calc.elpi for the rest.
 
-% [relation-sides R X Y] the relation R is between X and Y. Rules are needed only
-% when these are not the last two arguments of R, see sides in context_lib.elpi
-pred relation-sides term -> term, term.
+% [sides R X Y] the relation R is between X and Y: by default these are the last
+% two arguments of R. For a relation of another form add a rule before that one:
+%   :before "sides:default" sides {{ .. }} X Y :- !.
+func sides term -> term, term.
+:name "sides:default"
+sides (app L) X Y :- std.rev L [Y,X|_].
 
-%%% step %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% transitivity steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % [trans G GL GR P] P proves transitivity: P : GL -> GR -> G, where
 % G = R x z, GL = R1 x y and GR = R2 y z. See Elpi add_transitivity.
@@ -15,29 +18,33 @@ pred trans term -> term, term, term.
 % G = R x y. See Elpi add_inclusion.
 pred incl -> term, term, term.
 
-%%% context %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% rewrite steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% The constants convertible to the map of Corelib.
-pred map-symbol gref.
-
-% The constants convertible to the fold_left of Stdlib.
-pred fold-left-symbol gref.
-
-% A term the user wrote, open on the variables bound in the goal: the integer
-% counts the ones that are still abstracted (by fun).
+% A term written by the user. It can mention variables that are not in the proof
+% context, since they are bound in the goal, as i in calc i: _ (i + a) = (a + i).
+% Elpi receives such a term as a function of these variables: i + a is given as
+% fun i => i + a. The integer is the number of these variables: here it is 1, and it
+% becomes 0, with no fun left, once calc is under the binder of i in the goal.
 data pat.
 symb pat    : int -> term -> pat. % t in [in t], or a side of the equation
-symb in-pat : int -> term -> pat. % [in X in t], X is abstracted as well
+symb in-pat : int -> term -> pat. % [in X in t]: fun X comes first, not counted
 
-% [step-by-context-aux X1 Pats New H X2 P N] P : X1 = X2 where N occurrences
-% are replaced, each one justified by the hole H
-pred step-by-context-aux term, list pat, pat, term -> term, term, int.
-
-% When it holds step-by-context-aux fails with an error message if a term to
-% replace is in a sub-term it cannot traverse, which is otherwise left unchanged
-pred explain.
-
-% [under-operator X1 Pats New H X2 P N] same as step-by-context-aux, but X1 is
-% an operator with a function as argument, such as map or \sum. To support an
-% operator add a rule to this predicate: it is tried before the generic rules.
-pred under-operator term, list pat, pat, term -> term, term, int.
+% [replace-bigop T LHS RHS E T' P D] rewrites inside T, an operator with a
+% function as argument, such as map or \sum. To support an operator add a rule to
+% this predicate: it is tried before the generic rules.
+% Inputs:
+% - T is the term to rewrite, the operator with all its arguments
+% - LHS is the left hand side of the equation, the last element of the list: before
+%   it there are the patterns [in ..] still to be found, the outermost first
+% - RHS is the right hand side of the equation
+% - E is the hole for the proof of the equation, shared by all the occurrences
+%   that are not under a binder
+% Outputs:
+% - T' is T after the rewriting
+% - P is a proof of T = T'
+% - D is tt if something was replaced, and ff if T' is T
+% A rule calls replace, that has the same arguments, on each argument of the
+% operator. To go under the binder of the function it first puts the bound variable
+% in LHS and RHS, with instantiate-bound-var, and it passes _ for E, since the
+% proof can depend on that variable. See calc_corelib.elpi for an example.
+pred replace-bigop term, list pat, pat, term -> term, term, bool.

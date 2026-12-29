@@ -1,131 +1,148 @@
-% MathComp: the order on nat and, for the tactic context, the operators \big, map
+% MathComp: the order on nat and, for the rewrite steps, the operators \big, map
 % and foldl. When the elements are in an eqType the side goals are for x \in L
 
-accumulate "Calc/context_lib".
+accumulate "Calc/calc".
 
-% x < y is x.+1 <= y: this rule goes first
-relation-sides {{ is_true (leq (S lp:X) lp:Y) }} X Y.
-relation-sides {{ is_true (leq lp:X lp:Y) }} X Y.
+% The relation is under is_true. Moreover x < y is x.+1 <= y: this rule goes first
+:before "sides:default"
+sides {{ is_true (leq (S lp:X) lp:Y) }} X Y :- !.
+:before "sides:default"
+sides {{ is_true (leq lp:X lp:Y) }} X Y :- !.
 
 % [eqtype? T] T is the carrier of an eqType
 func eqtype? term.
 eqtype? T :- coq.elaborate-skeleton T {{ eqType }} _ ok.
 
 % map over an eqType
-under-operator (app [global {{:gref seq.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
-               (app [global {{:gref seq.map}},A,B,fun Nx Tx F2,L2]) P' N :-
+replace-bigop
+  (app [{{ @seq.map }}, A, B, fun Nx Tx F1, L1] as T) LHS RHS E
+  (app [{{ @seq.map }}, A, B, fun Nx Tx F2, L2]) P' D
+:-
   eqtype? A,
-  step-by-context-aux L1 Pats New H L2 PL NL,
+  replace L1 LHS RHS E L2 PL DL,
   (@pi-decl Nx Tx x\
-    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ range_hyp (lp:x \in lp:L1) }} (Th x),
-    fresh-name `H` (Th x) Nh,
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    mk-hyp range Nx {{ lp:x \in lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
-      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
-  N is NL + NF,
-  transform-proof N X {{ eq_in_map_seq lp:PL lp:{{
-    fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
+      replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
+  P = app [{{ @eq_in_map_seq }}, _, B, fun Nx Tx F1, fun Nx Tx F2, L1, L2,
+    PL, fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
+  conclude [DL, DF] T P P' D.
 
 % map over any type: as for the map of Corelib, which is convertible to it
-under-operator (app [global {{:gref seq.map}}|Args1]) Pats New H
-               (app [global {{:gref seq.map}}|Args2]) P N :-
-  step-by-context-aux (app [global {{:gref ListDef.map}}|Args1]) Pats New H
-                      (app [global {{:gref ListDef.map}}|Args2]) P N.
+replace-bigop
+  (app [{{ @seq.map }}|Args1]) LHS RHS E
+  (app [{{ @seq.map }}|Args2]) P D
+:-
+  replace
+    (app [{{ @ListDef.map }}|Args1]) LHS RHS E
+    (app [{{ @ListDef.map }}|Args2]) P D.
 
 % foldl over an eqType
-under-operator (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
-               (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
+replace-bigop
+  (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F1 z x), I1, L1] as T) LHS RHS E
+  (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F2 z x), I2, L2]) P' D
+:-
   eqtype? A,
-  step-by-context-aux I1 Pats New H I2 PI NI,
-  step-by-context-aux L1 Pats New H L2 PL NL,
+  replace I1 LHS RHS E I2 PI DI,
+  replace L1 LHS RHS E L2 PL DL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
-    instantiate-replacement Nz z Pats New (Pats1 z) (New1 z),
-    instantiate-replacement Nx x (Pats1 z) (New1 z) (Pats2 z x) (New2 z x),
-    hyp-type {{ range_hyp (lp:x \in lp:L1) }} (Th x),
-    fresh-name `H` (Th x) Nh,
+    instantiate-bound-var Nz z LHS RHS (LHS1 z) (RHS1 z),
+    instantiate-bound-var Nx x (LHS1 z) (RHS1 z) (LHS2 z x) (RHS2 z x),
+    mk-hyp range Nx {{ lp:x \in lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
-      step-by-context-aux (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x h) NF),
-  N is NI + NL + NF,
-  transform-proof N X {{ eq_in_foldl lp:PI lp:PL lp:{{
-    fun Nz Tz z\ fun Nx Tx x\ fun Nh (Th x) h\ PF z x h }} }} P'.
+      replace (F1 z x) (LHS2 z x) (RHS2 z x) _ (F2 z x) (PF z x h) DF),
+  P = app [{{ @eq_in_foldl }}, _, R,
+    (fun Nz Tz z\ fun Nx Tx x\ F1 z x), (fun Nz Tz z\ fun Nx Tx x\ F2 z x),
+    I1, I2, L1, L2, PI, PL, fun Nz Tz z\ fun Nx Tx x\ fun Nh (Th x) h\ PF z x h],
+  conclude [DI, DL, DF] T P P' D.
 
 % foldl over any type
-under-operator (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F1 z x),I1,L1] as X) Pats New H
-               (app [global {{:gref foldl}},A,R,(fun Nz Tz z\ fun Nx Tx x\ F2 z x),I2,L2]) P' N :-
-  step-by-context-aux I1 Pats New H I2 PI NI,
-  step-by-context-aux L1 Pats New H L2 PL NL,
+replace-bigop
+  (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F1 z x), I1, L1] as T) LHS RHS E
+  (app [{{ @foldl }}, A, R, (fun Nz Tz z\ fun Nx Tx x\ F2 z x), I2, L2]) P' D
+:-
+  replace I1 LHS RHS E I2 PI DI,
+  replace L1 LHS RHS E L2 PL DL,
   (@pi-decl Nz Tz z\ @pi-decl Nx Tx x\
-    instantiate-replacement Nz z Pats New (Pats1 z) (New1 z),
-    instantiate-replacement Nx x (Pats1 z) (New1 z) (Pats2 z x) (New2 z x),
-    step-by-context-aux (F1 z x) (Pats2 z x) (New2 z x) _ (F2 z x) (PF z x) NF),
-  N is NI + NL + NF,
-  transform-proof N X {{ eq_foldl lp:PI lp:PL lp:{{
-    fun Nz Tz z\ fun Nx Tx x\ PF z x }} }} P'.
+    instantiate-bound-var Nz z LHS RHS (LHS1 z) (RHS1 z),
+    instantiate-bound-var Nx x (LHS1 z) (RHS1 z) (LHS2 z x) (RHS2 z x),
+    replace (F1 z x) (LHS2 z x) (RHS2 z x) _ (F2 z x) (PF z x) DF),
+  P = app [{{ @eq_foldl }}, A, R,
+    (fun Nz Tz z\ fun Nx Tx x\ F1 z x), (fun Nz Tz z\ fun Nx Tx x\ F2 z x),
+    I1, I2, L1, L2, PI, PL, fun Nz Tz z\ fun Nx Tx x\ PF z x],
+  conclude [DI, DL, DF] T P P' D.
 
 % The type A of the elements can be written in a different way in the body: for
 % \sum_(i < n) they are Finite.sort .. and 'I_n. Hence Tx, and not A, below.
 
 % \big[Op/Idx]_(x <- L) F x
-under-operator
-   ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
-    {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
+replace-bigop
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F1 x]] as T) LHS RHS _
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F2 x]]) P' D
+:-
   eqtype? A,
   (@pi-decl Nx Tx x\
-    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ range_hyp (lp:x \in lp:L) }} (Th x),
-    fresh-name `H` (Th x) Nh,
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    mk-hyp range Nx {{ lp:x \in lp:L }} Nh (Th x),
     @pi-decl Nh (Th x) h\
-      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) N),
-  transform-proof N X {{ eq_big_seq lp:{{ fun Nx Tx F2 }} lp:{{
-      fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
+      replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
+  P = app [{{ @eq_big_seq }}, R, Idx, Op, _, L, fun Nx Tx F1, fun Nx Tx F2,
+    fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
+  conclude [DF] T P P' D.
 
 % \big[Op/Idx]_(x <- L | C x) F x
-under-operator
-   ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
-    {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
+replace-bigop
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, C1 x, F1 x]] as T) LHS RHS _
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, C2 x, F2 x]]) P' D
+:-
   eqtype? A,
   (@pi-decl Nx Tx x\
-    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ range_hyp (lp:x \in lp:L) }} (Th x),
-    fresh-name `H` (Th x) Nh,
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    mk-hyp range Nx {{ lp:x \in lp:L }} Nh (Th x),
     @pi-decl Nh (Th x) h\
-      step-by-context-aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x h) NC,
-      hyp-type {{ pred_hyp lp:{{ C1 x }} }} (Tc x),
-      fresh-name `H` (Tc x) Nc,
+      replace (C1 x) (LHS1 x) (RHS1 x) _ (C2 x) (PC x h) DC,
+      mk-hyp filter Nx (C1 x) Nc (Tc x),
       @pi-decl Nc (Tc x) c\
-        step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h c) NF),
-  N is NC + NF,
-  transform-proof N X {{ eq_big_all lp:{{ fun Nx Tx x\ fun Nh (Th x) h\ PC x h }} lp:{{
-      fun Nx Tx x\ fun Nh (Th x) h\ fun Nc (Tc x) c\ PF x h c }} }} P'.
+        replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h c) DF),
+  P = app [{{ @eq_big_all }}, R, Idx, Op, _, L,
+    fun Nx Tx C1, fun Nx Tx C2, fun Nx Tx F1, fun Nx Tx F2,
+    (fun Nx Tx x\ fun Nh (Th x) h\ PC x h),
+    fun Nx Tx x\ fun Nh (Th x) h\ fun Nc (Tc x) c\ PF x h c],
+  conclude [DC, DF] T P P' D.
 
 % \big[Op/Idx]_(x <- L) F x over any type
-under-operator
-   ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F1 x }} }} }} }} as X) Pats New _
-    {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:Tx lp:x lp:Op true lp:{{ F2 x }} }} }} }} P' N :-
+replace-bigop
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F1 x]] as T) LHS RHS _
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F2 x]]) P' D
+:-
   (@pi-decl Nx Tx x\
-    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x) N),
-  transform-proof N X {{ eq_bigr_no_pred lp:{{ fun Nx Tx PF }} }} P'.
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x) DF),
+  P = app [{{ @eq_bigr_no_pred }}, R, Idx, Op, A, L, fun Nx Tx F1, fun Nx Tx F2,
+    fun Nx Tx PF],
+  conclude [DF] T P P' D.
 
 % \big[Op/Idx]_(x <- L | C x) F x over any type
-under-operator
-   ({{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C1 x }} lp:{{ F1 x }} }} }} }} as X) Pats New _
-    {{ @bigop.body lp:R lp:A lp:Idx lp:L lp:{{ fun Nx Tx x\
-         {{ @BigBody lp:R lp:Tx lp:x lp:Op lp:{{ C2 x }} lp:{{ F2 x }} }} }} }} P' N :-
+replace-bigop
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, C1 x, F1 x]] as T) LHS RHS _
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, C2 x, F2 x]]) P' D
+:-
   (@pi-decl Nx Tx x\
-    instantiate-replacement Nx x Pats New (Pats1 x) (New1 x),
-    step-by-context-aux (C1 x) (Pats1 x) (New1 x) _ (C2 x) (PC x) NC,
-    hyp-type {{ pred_hyp lp:{{ C1 x }} }} (Tc x),
-    fresh-name `H` (Tc x) Nc,
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    replace (C1 x) (LHS1 x) (RHS1 x) _ (C2 x) (PC x) DC,
+    mk-hyp filter Nx (C1 x) Nc (Tc x),
     @pi-decl Nc (Tc x) c\
-      step-by-context-aux (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x c) NF),
-  N is NC + NF,
-  transform-proof N X {{ eq_big lp:{{ fun Nx Tx C2 }} lp:{{ fun Nx Tx F2 }}
-    lp:{{ fun Nx Tx PC }} lp:{{ fun Nx Tx x\ fun Nc (Tc x) c\ PF x c }} }} P'.
+      replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x c) DF),
+  P = app [{{ @eq_big }}, R, Idx, Op, A, L,
+    fun Nx Tx C1, fun Nx Tx C2, fun Nx Tx F1, fun Nx Tx F2,
+    fun Nx Tx PC, fun Nx Tx x\ fun Nc (Tc x) c\ PF x c],
+  conclude [DC, DF] T P P' D.
