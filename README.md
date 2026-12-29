@@ -23,14 +23,10 @@ From Calc Require Import calc calc_bigop.
 
 Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
 Proof.
-calc: (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
-  by rw mul2n addnn.
-calc: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
-  by rw big_nat_rev.
-calc: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
-  by rw big_split.
-calc i: _ (n - i + i) = n.
-  by rw mem_index_iota ltnS => /subnK.
+calc: (_ = \sum_(0 <= i < n.+1) i       + \sum_(0 <= i < n.+1) i) by rw mul2n addnn.
+calc: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i) by rw big_nat_rev.
+calc: (_ = \sum_(0 <= i < n.+1) (n - i + i)) by rw big_split.
+calc i: _ (n - i + i) = n  by rw mem_index_iota ltnS => /subnK.
 by rw sum_nat_const_nat subn0.
 Qed.
 ```
