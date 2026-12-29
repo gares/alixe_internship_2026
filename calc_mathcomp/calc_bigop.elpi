@@ -25,10 +25,9 @@ replace-bigop
     mk-hyp range Nx {{ lp:x \in lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x h) NF),
-  N is NL + NF,
   P = app [{{ @eq_in_map_seq }}, _, B, fun Nx Tx F1, fun Nx Tx F2, L1, L2,
     PL, fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
-  optimize-proof N X P P'.
+  conclude [NL, NF] X P P' N.
 
 % map over any type: as for the map of Corelib, which is convertible to it
 replace-bigop
@@ -53,11 +52,10 @@ replace-bigop
     mk-hyp range Nx {{ lp:x \in lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (F1 z x) (Pats2 z x) (RHS2 z x) _ (F2 z x) (PF z x h) NF),
-  N is NI + NL + NF,
   P = app [{{ @eq_in_foldl }}, _, R,
     (fun Nz Tz z\ fun Nx Tx x\ F1 z x), (fun Nz Tz z\ fun Nx Tx x\ F2 z x),
     I1, I2, L1, L2, PI, PL, fun Nz Tz z\ fun Nx Tx x\ fun Nh (Th x) h\ PF z x h],
-  optimize-proof N X P P'.
+  conclude [NI, NL, NF] X P P' N.
 
 % foldl over any type
 replace-bigop
@@ -70,11 +68,10 @@ replace-bigop
     instantiate-rewrite-step Nz z Pats RHS (Pats1 z) (RHS1 z),
     instantiate-rewrite-step Nx x (Pats1 z) (RHS1 z) (Pats2 z x) (RHS2 z x),
     replace (F1 z x) (Pats2 z x) (RHS2 z x) _ (F2 z x) (PF z x) NF),
-  N is NI + NL + NF,
   P = app [{{ @eq_foldl }}, A, R,
     (fun Nz Tz z\ fun Nx Tx x\ F1 z x), (fun Nz Tz z\ fun Nx Tx x\ F2 z x),
     I1, I2, L1, L2, PI, PL, fun Nz Tz z\ fun Nx Tx x\ PF z x],
-  optimize-proof N X P P'.
+  conclude [NI, NL, NF] X P P' N.
 
 % The type A of the elements can be written in a different way in the body: for
 % \sum_(i < n) they are Finite.sort .. and 'I_n. Hence Tx, and not A, below.
@@ -91,10 +88,10 @@ replace-bigop
     instantiate-rewrite-step Nx x Pats RHS (Pats1 x) (RHS1 x),
     mk-hyp range Nx {{ lp:x \in lp:L }} Nh (Th x),
     @pi-decl Nh (Th x) h\
-      replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x h) N),
+      replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x h) NF),
   P = app [{{ @eq_big_seq }}, R, Idx, Op, _, L, fun Nx Tx F1, fun Nx Tx F2,
     fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
-  optimize-proof N X P P'.
+  conclude [NF] X P P' N.
 
 % \big[Op/Idx]_(x <- L | C x) F x
 replace-bigop
@@ -112,12 +109,11 @@ replace-bigop
       mk-hyp filter Nx (C1 x) Nc (Tc x),
       @pi-decl Nc (Tc x) c\
         replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x h c) NF),
-  N is NC + NF,
   P = app [{{ @eq_big_all }}, R, Idx, Op, _, L,
     fun Nx Tx C1, fun Nx Tx C2, fun Nx Tx F1, fun Nx Tx F2,
     (fun Nx Tx x\ fun Nh (Th x) h\ PC x h),
     fun Nx Tx x\ fun Nh (Th x) h\ fun Nc (Tc x) c\ PF x h c],
-  optimize-proof N X P P'.
+  conclude [NC, NF] X P P' N.
 
 % \big[Op/Idx]_(x <- L) F x over any type
 replace-bigop
@@ -128,10 +124,10 @@ replace-bigop
 :-
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats RHS (Pats1 x) (RHS1 x),
-    replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x) N),
+    replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x) NF),
   P = app [{{ @eq_bigr_no_pred }}, R, Idx, Op, A, L, fun Nx Tx F1, fun Nx Tx F2,
     fun Nx Tx PF],
-  optimize-proof N X P P'.
+  conclude [NF] X P P' N.
 
 % \big[Op/Idx]_(x <- L | C x) F x over any type
 replace-bigop
@@ -146,8 +142,7 @@ replace-bigop
     mk-hyp filter Nx (C1 x) Nc (Tc x),
     @pi-decl Nc (Tc x) c\
       replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x c) NF),
-  N is NC + NF,
   P = app [{{ @eq_big }}, R, Idx, Op, A, L,
     fun Nx Tx C1, fun Nx Tx C2, fun Nx Tx F1, fun Nx Tx F2,
     fun Nx Tx PC, fun Nx Tx x\ fun Nc (Tc x) c\ PF x c],
-  optimize-proof N X P P'.
+  conclude [NC, NF] X P P' N.

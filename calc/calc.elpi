@@ -14,11 +14,14 @@ func diagnostic->string diagnostic -> string.
 diagnostic->string (error S) S :- !.
 diagnostic->string ok "unknown error".
 
-% [optimize-proof N X P P'] P proves X = Y, where Y is X with N occurrences replaced.
-% If N is 0 then Y is X, and P' is just reflexivity. Otherwise P' is P.
-func optimize-proof int, term, term -> term.
-optimize-proof 0 X _ {{ Logic.eq_refl lp:X }} :- !.
-optimize-proof _ _ P P.
+% [conclude Ns X P P' N] the last step of a rule of replace: P proves X = Y, where Y
+% is X with some occurrences replaced. Ns are their numbers in each sub-term of X,
+% and N is the sum. If N is 0 then Y is X, and P' is just reflexivity. Otherwise P'
+% is P.
+func conclude list int, term, term -> term, int.
+conclude Ns X P P' N :-
+  std.fold Ns 0 (n\ acc\ sum\ sum is acc + n) N,
+  if (N = 0) (P' = {{ Logic.eq_refl lp:X }}) (P' = P).
 
 % [instantiate-rewrite-step Nx X Pats RHS Pats' RHS'] the user writes i in a term
 % to talk about the variable bound by \sum_(i < n). When we enter the \sum, Nx is
@@ -159,11 +162,11 @@ replace X1 [in-pat 0 (fun Nx _ C)|Pats] RHS E X2 P' N :-
   (pi x\ (pi A T\ copy {{ @calc.rewrite_position lp:A lp:T }} x :- !) ==> copy C' (F x)),
   X1 = F T1,
   not (var T1),
-  replace T1 Pats RHS E T2 P N,
-  N > 0,
+  replace T1 Pats RHS E T2 P NT,
+  NT > 0,
   X2 = F T2,
   coq.typecheck T1 Tx ok,
-  optimize-proof N X1 {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P'.
+  conclude [NT] X1 {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P' N.
 
 replace X1 [pat 0 LHS] (pat 0 RHS) E RHS' E 1 :-
   coq.typecheck X1 Ty ok,
@@ -188,8 +191,7 @@ replace
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats RHS (Pats1 x) (RHS1 x),
     replace (app [F1 x|L1]) (Pats1 x) (RHS1 x) _ (app [F2 x|L2]) (PF x) NF),
-  N is NF + NX,
-  optimize-proof N X {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P'.
+  conclude [NF, NX] X {{ calc.f_equal_extensionality lp:{{ fun Nx Tx PF }} lp:PX }} P' N.
 
 replace (app [F1|L1] as X) Pats RHS _ _ _ _ :-
   explain,
@@ -199,9 +201,9 @@ replace (app [F1|L1] as X) Pats RHS _ _ _ _ :-
     {coq.term->string F1} "in" {coq.term->string X}.
 
 replace (app [F1|L1] as X1) Pats RHS E (app [F2|L2]) P' N :-
-  app-rewrite F1 {std.rev L1} Pats RHS E F2 L2R P N,
+  app-rewrite F1 {std.rev L1} Pats RHS E F2 L2R P NA,
   std.rev L2R L2,
-  optimize-proof N X1 P P'.
+  conclude [NA] X1 P P' N.
 
 replace X _ _ _ X {{ Logic.eq_refl lp:X }} 0 :- name X.
 replace (global _ as C) _ _ _ C {{ @Logic.eq_refl Type lp:C }} 0 :-
@@ -241,8 +243,7 @@ app-rewrite F1 [] Pats RHS E F2 [] P N :-
 app-rewrite F1 [X1|L1] Pats RHS E F2 [X2|L2] P' N :-
   replace X1 Pats RHS E X2 PX NX,
   app-rewrite F1 L1 Pats RHS E F2 L2 PF NF,
-  N is NX + NF,
-  optimize-proof N (app [F1|{std.rev [X1|L1]}]) {{ calc.f_equal_equal lp:PF lp:PX }} P'.
+  conclude [NX, NF] (app [F1|{std.rev [X1|L1]}]) {{ calc.f_equal_equal lp:PF lp:PX }} P' N.
 
 %%% rewrite steps: in the left hand side of the goal %%%%%%%%%%%%%%%%%%%%%%%%%%
 

@@ -16,10 +16,9 @@ replace-bigop
     mk-hyp range Nx {{ calc.In lp:x lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (F1 x) (Pats1 x) (RHS1 x) _ (F2 x) (PF x h) NF),
-  N is NL + NF,
   P = app [{{ @calc.map_equal }}, A, B, fun Nx Tx F1, fun Nx Tx F2, L1, L2,
     PL, fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
-  optimize-proof N X P P'.
+  conclude [NL, NF] X P P' N.
 
 % fold_left
 replace-bigop
@@ -34,8 +33,7 @@ replace-bigop
     mk-hyp range Ny {{ calc.In lp:y lp:L1 }} Nh (Th y),
     @pi-decl Nh (Th y) h\
       replace (F1 x y) (Pats2 x y) (RHS2 x y) _ (F2 x y) (PF x y h) NF),
-  N is NL + NI + NF,
   P = app [{{ @calc.fold_equal }}, A, B,
     (fun Nx Tx x\ fun Ny Ty y\ F1 x y), (fun Nx Tx x\ fun Ny Ty y\ F2 x y),
     L1, L2, I1, I2, PL, PI, fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h],
-  optimize-proof N X P P'.
+  conclude [NL, NI, NF] X P P' N.
