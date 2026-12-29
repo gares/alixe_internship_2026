@@ -1,37 +1,41 @@
 % The rewrite steps under the map of Corelib, which is also the one of Stdlib, and
-% under the fold_left of Stdlib, which is not in Corelib: since we do not depend on
-% Stdlib we cannot name it here, see fold-left-symbol. The side goals are for x such
-% that In x L
+% under fold_left. Corelib has no fold_left: calc.fold_left is our copy of the one of
+% Stdlib, on which we do not depend. README.md has the rule to use it for the one of
+% Stdlib. The side goals are for x such that In x L
 
 accumulate "Calc/calc".
 
 % map
-replace-bigop (app [global {{:gref ListDef.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
-              (app [global {{:gref ListDef.map}},A,B,fun Nx Tx F2,L2]) P' N :-
-  replace L1 Pats New H L2 PL NL,
+replace-bigop
+  (app [{{ @ListDef.map }}, A, B, fun Nx Tx F1, L1] as X) Pats New E
+  (app [{{ @ListDef.map }}, A, B, fun Nx Tx F2, L2]) P' N
+:-
+  replace L1 Pats New E L2 PL NL,
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ calc.In lp:x lp:L1 }} (Th x),
-    hyp-name range Nx (Th x) Nh,
+    mk-hyp range Nx {{ calc.In lp:x lp:L1 }} Nh (Th x),
     @pi-decl Nh (Th x) h\
       replace (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
   N is NL + NF,
-  optimize-proof N X {{ calc.map_equal lp:PL lp:{{
-    fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
+  P = app [{{ @calc.map_equal }}, A, B, fun Nx Tx F1, fun Nx Tx F2, L1, L2,
+    PL, fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
+  optimize-proof N X P P'.
 
 % fold_left
-replace-bigop (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] as X) Pats New H
-              (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F2 x y),L2,I2]) P' N :-
-  fold-left-symbol Fold,
-  replace L1 Pats New H L2 PL NL,
-  replace I1 Pats New H I2 PI NI,
+replace-bigop
+  (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F1 x y), L1, I1] as X) Pats New E
+  (app [{{ @calc.fold_left }}, A, B, (fun Nx Tx x\ fun Ny Ty y\ F2 x y), L2, I2]) P' N
+:-
+  replace L1 Pats New E L2 PL NL,
+  replace I1 Pats New E I2 PI NI,
   (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
     instantiate-rewrite-step Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
-    hyp-type {{ calc.In lp:y lp:L1 }} (Th y),
-    hyp-name range Ny (Th y) Nh,
+    mk-hyp range Ny {{ calc.In lp:y lp:L1 }} Nh (Th y),
     @pi-decl Nh (Th y) h\
       replace (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),
   N is NL + NI + NF,
-  optimize-proof N X {{ calc.fold_equal lp:PL lp:PI lp:{{
-    fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h }} }} P'.
+  P = app [{{ @calc.fold_equal }}, A, B,
+    (fun Nx Tx x\ fun Ny Ty y\ F1 x y), (fun Nx Tx x\ fun Ny Ty y\ F2 x y),
+    L1, L2, I1, I2, PL, PI, fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h],
+  optimize-proof N X P P'.

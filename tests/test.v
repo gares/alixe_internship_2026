@@ -219,7 +219,8 @@ calc i: _ (i + 0) = i.
 by [].
 Qed.
 
-(* The same definition as in Stdlib, on which the tests do not depend *)
+(* The same definition as in Stdlib, on which the tests do not depend, and the *)
+(* rule of README.md for it                                                    *)
 Section FoldLeft.
 Variables (A B : Type) (f : A -> B -> A).
 
@@ -230,7 +231,13 @@ End FoldLeft.
 Arguments fold_left [A B].
 
 Elpi Accumulate relations.db lp:{{
-  fold-left-symbol {{:gref fold_left}}.
+  replace-bigop
+    (app [{{ @fold_left }}|Args1]) Pats New E
+    (app [{{ @fold_left }}|Args2]) P N
+  :-
+    replace
+      (app [{{ @calc.fold_left }}|Args1]) Pats New E
+      (app [{{ @calc.fold_left }}|Args2]) P N.
 }}.
 
 Goal forall l,

@@ -128,8 +128,8 @@ the chain is over: no goal is left after `lhs R t`.
 loaded, and also the ones of Corelib, written `(_ <= t)%coq_nat` when MathComp is
 loaded. To register other relations, use `Elpi add_transitivity lemma` and
 `Elpi add_inclusion lemma`, where `lemma` is a name, possibly qualified. If the
-two sides of the relation are not its last arguments, add a rule to
-`relation-sides`, as in [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi).
+two sides of the relation are not its last arguments, add a rule to `sides`
+before the default one, as in [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi).
 
 ### Rewrite steps: `calc PATTERNS NAMES: _ (a) = (b)`
 
@@ -187,14 +187,21 @@ Besides `\big` operators, `calc` works under Corelib's `map` (the one of
 Stdlib) and, with `calc_bigop`, under MathComp's `map` and `foldl`. If the
 elements of the list live in an `eqType`, the side goals have `i \in l` in the
 context, as for `\big`. It also works under Stdlib's `fold_left`, but since this
-project does not depend on Stdlib you first have to declare it:
+project does not depend on Stdlib you first have to add a rule for it, that uses
+the one for `calc.fold_left`, our copy of the same function:
 
 ```coq
 From Stdlib Require Import List.
 From elpi Require Import elpi.
 From Calc Require Import calc.
 Elpi Accumulate relations.db lp:{{
-  fold-left-symbol {{:gref List.fold_left}}.
+  replace-bigop
+    (app [{{ @List.fold_left }}|Args1]) Pats New E
+    (app [{{ @List.fold_left }}|Args2]) P N
+  :-
+    replace
+      (app [{{ @calc.fold_left }}|Args1]) Pats New E
+      (app [{{ @calc.fold_left }}|Args2]) P N.
 }}.
 ```
 

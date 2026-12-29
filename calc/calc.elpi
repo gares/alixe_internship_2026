@@ -9,11 +9,6 @@ accumulate "Calc/relations.db".
 
 %%% helpers %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% [sides R X Y] the relation R is between X and Y
-func sides term -> term, term.
-sides R X Y :- relation-sides R X Y, !.
-sides (app L) X Y :- std.rev L [Y,X|_].
-
 % [diagnostic->string D S] S is the error message in D
 func diagnostic->string diagnostic -> string.
 diagnostic->string (error S) S :- !.
@@ -71,16 +66,6 @@ symb filter : hyp-kind.
 % X. It has no rules: the tactic assumes them, see parse-names.
 pred given-name string, hyp-kind -> string.
 
-% [hyp-name K Nx T N] N is the name of the hypothesis T on the bound variable Nx:
-% the one given by the user, if any, or a fresh one
-func hyp-name hyp-kind, name, term -> name.
-hyp-name K Nx T N :-
-  given-name {coq.name->id Nx} K ID, !,
-  if (used-name ID T)
-     (coq.ltac.fail _ "calc: the name" ID "is already used")
-     (coq.id->name ID N).
-hyp-name _ _ T N :- fresh-name `H` T N.
-
 % [used-name ID T] ID is in the proof context. A fresh name is also different from
 % the ones of the global constants, that can be used
 pred used-name string, term.
@@ -88,12 +73,20 @@ used-name ID T :-
   not (coq.ltac.fresh-id ID T ID),
   coq.locate-all ID [].
 
-% [hyp-type T T'] T' is T without holes for the implicit arguments. The type of
-% an hypothesis must have none: they would be shared by the terms elaborated
-% later under that hypothesis, and are lost on backtracking.
-func hyp-type term -> term.
-hyp-type T T' :-
-  std.assert-ok! (coq.elaborate-ty-skeleton T _ T') "calc: ill-typed hypothesis".
+% [mk-hyp K Nx T N T'] makes the hypothesis K, of type T, on the bound variable Nx.
+% N is its name: the one given by the user, if any, or a fresh one.
+% T' is T without holes for the implicit arguments. It must have none: they would
+% be shared by the terms elaborated later under that hypothesis, and are lost on
+% backtracking.
+func mk-hyp hyp-kind, name, term -> name, term.
+mk-hyp K Nx T N T' :-
+  std.assert-ok! (coq.elaborate-ty-skeleton T _ T') "calc: ill-typed hypothesis",
+  coq.name->id Nx X,
+  if (given-name X K ID)
+     (if (used-name ID T')
+         (coq.ltac.fail _ "calc: the name" ID "is already used")
+         (coq.id->name ID N))
+     (fresh-name `H` T' N).
 
 %%% transitivity steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -160,36 +153,38 @@ pred explain.
 pred replace term, list pat, pat, term -> term, term, int.
 
 % In C the position of X is marked, since the elaboration gives new holes
-replace X1 [in-pat 0 (fun Nx _ C)|Pats] New H X2 P' N :-
+replace X1 [in-pat 0 (fun Nx _ C)|Pats] New E X2 P' N :-
   coq.typecheck X1 Ty ok,
   coq.elaborate-skeleton (C {{ calc.rewrite_position _ }}) Ty C' ok,
   (pi x\ (pi A T\ copy {{ @calc.rewrite_position lp:A lp:T }} x :- !) ==> copy C' (F x)),
   X1 = F T1,
   not (var T1),
-  replace T1 Pats New H T2 P N,
+  replace T1 Pats New E T2 P N,
   N > 0,
   X2 = F T2,
   coq.typecheck T1 Tx ok,
   optimize-proof N X1 {{ @Logic.f_equal _ _ lp:{{ fun Nx Tx F }} lp:T1 lp:T2 lp:P }} P'.
 
-replace X1 [pat 0 Old] (pat 0 New) H New' H 1 :-
+replace X1 [pat 0 Old] (pat 0 New) E New' E 1 :-
   coq.typecheck X1 Ty ok,
   coq.elaborate-skeleton Old Ty Old' ok,
   coq.elaborate-skeleton New Ty New' ok,
   X1 = Old'.
 
-replace X1 [pat 0 In|Pats] New H X2 P N :-
+replace X1 [pat 0 In|Pats] New E X2 P N :-
   coq.typecheck X1 Ty ok,
   coq.elaborate-skeleton In Ty In' ok,
   X1 = In',
-  replace X1 Pats New H X2 P N.
+  replace X1 Pats New E X2 P N.
 
-replace X1 Pats New H X2 P N :-
-  replace-bigop X1 Pats New H X2 P N.
+replace X1 Pats New E X2 P N :-
+  replace-bigop X1 Pats New E X2 P N.
 
-replace (app [fun Nx Tx F1,X1|L1] as X) Pats New H
-        (app [fun Nx Tx F2,X2|L2]) P' N :-
-  replace X1 Pats New H X2 PX NX,
+replace
+  (app [fun Nx Tx F1,X1|L1] as X) Pats New E
+  (app [fun Nx Tx F2,X2|L2]) P' N
+:-
+  replace X1 Pats New E X2 PX NX,
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
     replace (app [F1 x|L1]) (Pats1 x) (New1 x) _ (app [F2 x|L2]) (PF x) NF),
@@ -203,8 +198,8 @@ replace (app [F1|L1] as X) Pats New _ _ _ _ :-
   coq.ltac.fail _ "calc: no lemma to go under the binder of"
     {coq.term->string F1} "in" {coq.term->string X}.
 
-replace (app [F1|L1] as X1) Pats New H (app [F2|L2]) P' N :-
-  app-rewrite F1 {std.rev L1} Pats New H F2 L2R P N,
+replace (app [F1|L1] as X1) Pats New E (app [F2|L2]) P' N :-
+  app-rewrite F1 {std.rev L1} Pats New E F2 L2R P N,
   std.rev L2R L2,
   optimize-proof N X1 P P'.
 
@@ -241,11 +236,11 @@ sub-terms _ [].
 % [app-rewrite F1 L1 Pats RHS E F2 L2 P N] as replace on F1
 % applied to L1, but the arguments L1 and L2 are in reverse order
 pred app-rewrite term, list term, list pat, pat, term -> term, list term, term, int.
-app-rewrite F1 [] Pats New H F2 [] P N :-
-  replace F1 Pats New H F2 P N.
-app-rewrite F1 [X1|L1] Pats New H F2 [X2|L2] P' N :-
-  replace X1 Pats New H X2 PX NX,
-  app-rewrite F1 L1 Pats New H F2 L2 PF NF,
+app-rewrite F1 [] Pats New E F2 [] P N :-
+  replace F1 Pats New E F2 P N.
+app-rewrite F1 [X1|L1] Pats New E F2 [X2|L2] P' N :-
+  replace X1 Pats New E X2 PX NX,
+  app-rewrite F1 L1 Pats New E F2 L2 PF NF,
   N is NX + NF,
   optimize-proof N (app [F1|{std.rev [X1|L1]}]) {{ calc.f_equal_equal lp:PF lp:PX }} P'.
 

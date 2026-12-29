@@ -1,8 +1,12 @@
-% The signature of the database relations.db: no code here, see calc.elpi.
+% The signature of the database relations.db: the only code here is the default rule
+% for sides, see calc.elpi for the rest.
 
-% [relation-sides R X Y] the relation R is between X and Y. Rules are needed only
-% when these are not the last two arguments of R, see sides in calc.elpi
-pred relation-sides term -> term, term.
+% [sides R X Y] the relation R is between X and Y: by default these are the last
+% two arguments of R. For a relation of another form add a rule before that one:
+%   :before "sides:default" sides {{ .. }} X Y :- !.
+func sides term -> term, term.
+:name "sides:default"
+sides (app L) X Y :- std.rev L [Y,X|_].
 
 %%% transitivity steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -15,10 +19,6 @@ pred trans term -> term, term, term.
 pred incl -> term, term, term.
 
 %%% rewrite steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-% The constants convertible to the fold_left of Stdlib. We do not depend on Stdlib,
-% hence there is none at first: who uses it has to add List.fold_left, see README.md
-pred fold-left-symbol gref.
 
 % A term written by the user. It can mention variables that are not in the proof
 % context, since they are bound in the goal, as i in calc i: _ (i + a) = (a + i).
