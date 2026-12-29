@@ -39,6 +39,8 @@ Qed.
   - [`calc.v`](calc/calc.v): the lemmas and the notations of the tactics
   - [`calc.elpi`](calc/calc.elpi): the code of the tactic, and of the commands that
     register relations
+  - [`calc_corelib.elpi`](calc/calc_corelib.elpi): the rules to go under Corelib's
+    `map` and `fold_left`
   - [`relations.db.elpi`](calc/relations.db.elpi): the signature of the database
     `relations.db`
 - `calc_mathcomp/`: support for MathComp's `\big` operators, `map`, `foldl` and

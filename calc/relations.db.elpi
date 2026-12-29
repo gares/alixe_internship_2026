@@ -31,22 +31,22 @@ data pat.
 symb pat    : int -> term -> pat. % t in [in t], or a side of the equation
 symb in-pat : int -> term -> pat. % [in X in t]: fun X comes first, not counted
 
-% [under-operator X1 Pats New H X2 P N] rewrites inside X1, an operator with a
+% [replace-in-bigop T Pats RHS E T' P N] rewrites inside T, an operator with a
 % function as argument, such as map or \sum. To support an operator add a rule to
 % this predicate: it is tried before the generic rules.
 % Inputs:
-% - X1 is the term to rewrite, the operator with all its arguments
+% - T is the term to rewrite, the operator with all its arguments
 % - Pats are the patterns [in ..] still to be found, the outermost first, and then
 %   the left hand side of the equation
-% - New is the right hand side of the equation
-% - H is the hole for the proof of the equation, shared by all the occurrences
+% - RHS is the right hand side of the equation
+% - E is the hole for the proof of the equation, shared by all the occurrences
 %   that are not under a binder
 % Outputs:
-% - X2 is X1 after the rewriting
-% - P is a proof of X1 = X2
-% - N is the number of occurrences replaced, 0 if X2 is X1
+% - T' is T after the rewriting
+% - P is a proof of T = T'
+% - N is the number of occurrences replaced, 0 if T' is T
 % A rule calls replace-in, that has the same arguments, on each argument of the
 % operator. To go under the binder of the function it first puts the bound variable
-% in Pats and New, with instantiate-rewrite-step, and it passes _ for H, since the
-% proof can depend on that variable. See the rules in calc.elpi for an example.
-pred under-operator term, list pat, pat, term -> term, term, int.
+% in Pats and RHS, with instantiate-rewrite-step, and it passes _ for E, since the
+% proof can depend on that variable. See calc_corelib.elpi for an example.
+pred replace-in-bigop term, list pat, pat, term -> term, term, int.

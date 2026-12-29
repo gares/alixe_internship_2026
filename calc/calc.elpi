@@ -25,9 +25,9 @@ func optimize-proof int, term, term -> term.
 optimize-proof 0 X _ {{ Logic.eq_refl lp:X }} :- !.
 optimize-proof _ _ P P.
 
-% [instantiate-rewrite-step Nx X Pats New Pats' New'] the user writes i in a term
+% [instantiate-rewrite-step Nx X Pats RHS Pats' RHS'] the user writes i in a term
 % to talk about the variable bound by \sum_(i < n). When we enter the \sum, Nx is
-% the name i and X is the variable: Pats' and New' are Pats and New with X for i.
+% the name i and X is the variable: Pats' and RHS' are Pats and RHS with X for i.
 pred instantiate-rewrite-step name, term, list pat, pat -> list pat, pat.
 instantiate-rewrite-step Nx X Pats New Pats' New' :-
   instantiate Nx X New New',
@@ -155,8 +155,8 @@ transitivity-step-proof G F _ :-
 % It has no rules: replace-lhs assumes it to look for the reason of a failure.
 pred explain.
 
-% [replace-in X1 Pats New H X2 P N] P : X1 = X2 where N occurrences are replaced,
-% each one justified by the hole H. For the operators see under-operator.
+% [replace-in T Pats RHS E T' P N] P : T = T' where N occurrences are replaced,
+% each one justified by the hole E. For the operators see replace-in-bigop.
 pred replace-in term, list pat, pat, term -> term, term, int.
 
 % In C the position of X is marked, since the elaboration gives new holes
@@ -185,7 +185,7 @@ replace-in X1 [pat 0 In|Pats] New H X2 P N :-
   replace-in X1 Pats New H X2 P N.
 
 replace-in X1 Pats New H X2 P N :-
-  under-operator X1 Pats New H X2 P N.
+  replace-in-bigop X1 Pats New H X2 P N.
 
 replace-in (app [fun Nx Tx F1,X1|L1] as X) Pats New H
                     (app [fun Nx Tx F2,X2|L2]) P' N :-
@@ -219,7 +219,7 @@ replace-in X Pats New _ _ _ _ :-
 % All other terms are left unchanged
 replace-in X _ _ _ X {{ Logic.eq_refl lp:X }} 0.
 
-% [replaceable X Pats New] X contains a term to replace, also below fun
+% [replaceable X Pats RHS] X contains a term to replace, also below fun
 pred replaceable term, list pat, pat.
 replaceable (fun Nx Tx F) Pats New :- !,
   @pi-decl Nx Tx x\ sigma Pats' New'\
@@ -238,7 +238,7 @@ sub-terms (prod Nx Tx F) [Tx, fun Nx Tx F] :- !.
 sub-terms (fix Nx _ Tx F) [fun Nx Tx F] :- !.
 sub-terms _ [].
 
-% [app-rewrite F1 L1 Pats New H F2 L2 P N] as replace-in on F1
+% [app-rewrite F1 L1 Pats RHS E F2 L2 P N] as replace-in on F1
 % applied to L1, but the arguments L1 and L2 are in reverse order
 pred app-rewrite term, list term, list pat, pat, term -> term, list term, term, int.
 app-rewrite F1 [] Pats New H F2 [] P N :-
@@ -248,38 +248,6 @@ app-rewrite F1 [X1|L1] Pats New H F2 [X2|L2] P' N :-
   app-rewrite F1 L1 Pats New H F2 L2 PF NF,
   N is NX + NF,
   optimize-proof N (app [F1|{std.rev [X1|L1]}]) {{ calc.f_equal_equal lp:PF lp:PX }} P'.
-
-%%% the operators of Corelib %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-under-operator (app [global Map,A,B,fun Nx Tx F1,L1] as X) Pats New H
-               (app [global Map,A,B,fun Nx Tx F2,L2]) P' N :-
-  map-symbol Map,
-  replace-in L1 Pats New H L2 PL NL,
-  (@pi-decl Nx Tx x\
-    instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
-    hyp-type {{ calc.In lp:x lp:L1 }} (Th x),
-    hyp-name range Nx (Th x) Nh,
-    @pi-decl Nh (Th x) h\
-      replace-in (F1 x) (Pats1 x) (New1 x) _ (F2 x) (PF x h) NF),
-  N is NL + NF,
-  optimize-proof N X {{ calc.map_equal lp:PL lp:{{
-    fun Nx Tx x\ fun Nh (Th x) h\ PF x h }} }} P'.
-
-under-operator (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F1 x y),L1,I1] as X) Pats New H
-               (app [global Fold,A,B,(fun Nx Tx x\ fun Ny Ty y\ F2 x y),L2,I2]) P' N :-
-  fold-left-symbol Fold,
-  replace-in L1 Pats New H L2 PL NL,
-  replace-in I1 Pats New H I2 PI NI,
-  (@pi-decl Nx Tx x\ @pi-decl Ny Ty y\
-    instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
-    instantiate-rewrite-step Ny y (Pats1 x) (New1 x) (Pats2 x y) (New2 x y),
-    hyp-type {{ calc.In lp:y lp:L1 }} (Th y),
-    hyp-name range Ny (Th y) Nh,
-    @pi-decl Nh (Th y) h\
-      replace-in (F1 x y) (Pats2 x y) (New2 x y) _ (F2 x y) (PF x y h) NF),
-  N is NL + NI + NF,
-  optimize-proof N X {{ calc.fold_equal lp:PL lp:PI lp:{{
-    fun Nx Tx x\ fun Ny Ty y\ fun Nh (Th y) h\ PF x y h }} }} P'.
 
 %%% rewrite steps: in the left hand side of the goal %%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -305,8 +273,8 @@ preserve-bound-variables T T' :-
       @pi-decl N1 Ty1 x\ copy (F x) (F1 x)) ==>
   copy T T'.
 
-% [replace-lhs G Pats New P] P : G has a hole for the goal where the
-% subterms of the left hand side selected by Pats are replaced by New
+% [replace-lhs G Pats RHS P] P : G has a hole for the goal where the
+% subterms of the left hand side selected by Pats are replaced by RHS
 func replace-lhs term, list pat, pat -> term.
 replace-lhs G Pats New P' :-
   sides G X1 _, !,
@@ -319,7 +287,7 @@ replace-lhs G Pats New P' :-
 replace-lhs G _ _ _ :-
   coq.ltac.fail _ "calc: the goal is not a relation:" {coq.term->string G}.
 
-% [use-equation G X1 X2 P P'] P' : G uses P : X1 = X2
+% [use-equation G T T' P P'] P' : G uses P : T = T'
 pred use-equation term, term, term, term -> term.
 use-equation G X1 X2 P {{ lp:TF lp:P _ }} :-
   trans G {{ lp:X1 = lp:X2 }} _ TF.

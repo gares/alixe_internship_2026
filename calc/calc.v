@@ -72,8 +72,10 @@ Definition chainEnd [P : Prop] (proofP : P) (_ : chain_over) : P := proofP.
 
 (* The code is in the .elpi files *)
 From Calc Extra Dependency "calc.elpi" as calc_code.
+From Calc Extra Dependency "calc_corelib.elpi" as calc_corelib.
 Elpi Db relations.db lp:{{ accumulate "Calc/relations.db". }}.
 Elpi Accumulate relations.db File calc_code.
+Elpi Accumulate relations.db File calc_corelib.
 Elpi Accumulate relations.db lp:{{
   map-symbol {{:gref map}}.
   fold-left-symbol {{:gref fold_left}}.
