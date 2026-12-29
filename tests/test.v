@@ -515,15 +515,13 @@ calc i: _ (n - i + i) = n.
 by rw sum_nat_const card_ord.
 Qed.
 
-(* An intermediate fact, used in one transitivity step *)
+(* The example of README.md *)
 Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
 Proof.
-have sum_rev: \sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i).
-  by rw big_nat_rev.
 calc: (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
   by rw mul2n addnn.
 calc: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
-  by rw -sum_rev.
+  by rw big_nat_rev.
 calc: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
   by rw big_split.
 calc i le_in: _ (n - i + i) = n.

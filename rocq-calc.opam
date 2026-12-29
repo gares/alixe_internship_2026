@@ -4,7 +4,7 @@ description: """
 The tactic calc writes proofs as chains of equalities and inequalities, with
 transitivity steps and rewrite steps, also under binders."""
 maintainer: ["Enrico Tassi"]
-authors: ["Alixe" "Enrico Tassi"]
+authors: ["Alixe Dethorey" "Enrico Tassi"]
 license: "MIT"
 homepage: "https://github.com/gares/alixe_internship_2026"
 bug-reports: "https://github.com/gares/alixe_internship_2026/issues"

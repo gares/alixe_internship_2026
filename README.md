@@ -1,5 +1,10 @@
 # Calculational proofs in Rocq
 
+[![CI][ci-shield]][ci-link]
+
+[ci-shield]: https://github.com/gares/alixe_internship_2026/actions/workflows/ci.yml/badge.svg?branch=main
+[ci-link]: https://github.com/gares/alixe_internship_2026/actions/workflows/ci.yml
+
 A tactic to write proofs as chains of (in)equalities, implemented in
 [Rocq-Elpi](https://github.com/LPCIC/coq-elpi).
 
@@ -9,8 +14,7 @@ The tactic `calc` does two things:
 - `calc i: _ (a) = (b)` is a rewrite step: it replaces a sub-term, also under a
   binder for `i` such as `\sum`.
 
-It works well with the `have` of ssreflect, which states an intermediate fact. For
-example:
+For example:
 
 ```coq
 From elpi Require Import elpi.
@@ -19,12 +23,10 @@ From Calc Require Import calc calc_bigop.
 
 Lemma gauss n : 2 * \sum_(0 <= i < n.+1) i = n.+1 * n.
 Proof.
-have sum_rev: \sum_(0 <= i < n.+1) i = \sum_(0 <= i < n.+1) (n - i).
-  by rw big_nat_rev.
 calc: (_ = \sum_(0 <= i < n.+1) i + \sum_(0 <= i < n.+1) i).
   by rw mul2n addnn.
 calc: (_ = \sum_(0 <= i < n.+1) (n - i) + \sum_(0 <= i < n.+1) i).
-  by rw -sum_rev.
+  by rw big_nat_rev.
 calc: (_ = \sum_(0 <= i < n.+1) (n - i + i)).
   by rw big_split.
 calc i le_in: _ (n - i + i) = n.
@@ -32,6 +34,22 @@ calc i le_in: _ (n - i + i) = n.
 by rw sum_nat_const_nat subn0.
 Qed.
 ```
+
+## Meta
+
+- Author(s):
+  - Alixe Dethorey (initial)
+  - Enrico Tassi
+- License: [MIT License](LICENSE)
+- Compatible Rocq/Coq versions: 9.3 or later (tested with 9.3.0)
+- Additional dependencies:
+  - [Rocq-Elpi](https://github.com/LPCIC/coq-elpi) 3.7.0 or later
+  - [MathComp](https://math-comp.github.io) 2.6.0 or later (`boot`), only for
+    `calc_mathcomp`
+- Rocq/Coq namespace: `Calc`
+- Related publication(s): none
+
+The original code is by Alixe Dethorey.
 
 ## Files
 
@@ -56,8 +74,8 @@ Each directory has its own `_RocqProject`. Without MathComp, use
 
 ## Building
 
-You need Rocq 9.3 with Rocq-Elpi and MathComp (tested with Rocq 9.3.0, Rocq-Elpi
-3.7.0 and MathComp 2.6.0). Stdlib is not needed. Then run:
+You need Rocq, Rocq-Elpi and MathComp, in the versions given [above](#meta). Stdlib is
+not needed. Then run:
 
 ```
 make

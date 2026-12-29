@@ -5,7 +5,7 @@ Extends the rewrite steps of the tactic calc to work under the
 big operators of MathComp, such as \\sum and \\prod, and under its map and
 foldl."""
 maintainer: ["Enrico Tassi"]
-authors: ["Alixe" "Enrico Tassi"]
+authors: ["Alixe Dethorey" "Enrico Tassi"]
 license: "MIT"
 homepage: "https://github.com/gares/alixe_internship_2026"
 bug-reports: "https://github.com/gares/alixe_internship_2026/issues"
