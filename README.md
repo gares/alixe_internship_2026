@@ -206,24 +206,11 @@ calc i _ odd_i: _ (i.-1.+1) = i.
 Besides `\big` operators, `calc` works under Corelib's `map` (the one of
 Stdlib) and, with `calc_bigop`, under MathComp's `map` and `foldl`. If the
 elements of the list live in an `eqType`, the side goals have `i \in l` in the
-context, as for `\big`. It also works under Stdlib's `fold_left`, but since this
-project does not depend on Stdlib you first have to add a rule for it, that uses
-the one for `calc.fold_left`, our copy of the same function:
+context, as for `\big`.
 
-```coq
-From Stdlib Require Import List.
-From elpi Require Import elpi.
-From Calc Require Import calc.
-Elpi Accumulate relations.db lp:{{
-  replace-bigop
-    (app [{{ @List.fold_left }}|Args1]) LHS RHS E
-    (app [{{ @List.fold_left }}|Args2]) P D
-  :-
-    replace
-      (app [{{ @calc.fold_left }}|Args1]) LHS RHS E
-      (app [{{ @calc.fold_left }}|Args2]) P D.
-}}.
-```
+To work under another operator, `calc` needs a [rule](#supporting-an-operator) for
+it. For Stdlib's `fold_left` the rule is in [`test.v`](tests/test.v): it is not
+loaded by default, since this project does not depend on Stdlib.
 
 Known limitations:
 
@@ -232,6 +219,69 @@ Known limitations:
 - `calc` does not replace inside `if`, `match` and `let`, nor in a function
   given to an operator without a lemma: these sub-terms are left unchanged. It
   fails if there is nothing else to replace.
+
+## Supporting an operator
+
+To go under an operator one needs a lemma, and a rule that applies it. For example,
+this is the lemma of MathComp for `\big` without a filter, when the elements of the
+list live in an `eqType`:
+
+```coq
+eq_big_seq :
+  forall [R : Type] [idx : R] [op : R -> R -> R] [I : eqType] [r : seq I]
+    [F1 : I -> R] (F2 : I -> R),
+  {in r, F1 =1 F2} ->
+  \big[op/idx]_(i <- r) F1 i = \big[op/idx]_(i <- r) F2 i
+```
+
+And this is its rule, from [`calc_bigop.elpi`](calc_mathcomp/calc_bigop.elpi):
+
+```prolog
+replace-bigop
+  % Inputs: the term to rewrite, that we call T, and the two sides of the equation
+  % given by the user. The body is F1 x, there is no filter (true), and the bound
+  % variable has name Nx and type Tx. The last input is not used, see below.
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F1 x]] as T) LHS RHS _
+  % Outputs: T with F2 in place of F1, the proof P' that they are equal, and the
+  % boolean D, that tells if something was replaced.
+  (app [{{ @bigop.body }}, R, A, Idx, L, fun Nx Tx x\
+    app [{{ @BigBody }}, R, Tx, x, Op, {{ true }}, F2 x]]) P' D
+:-
+  % The lemma needs an eqType. If A is not one, the next rules are tried.
+  eqtype? A,
+  % Go under the binder: x is a new variable, with the name and the type of the
+  % bound one.
+  (@pi-decl Nx Tx x\
+    % The user calls this variable i, as in calc i: _ (i + 1) = (1 + i). Put x in
+    % place of i in the two sides of the equation.
+    instantiate-bound-var Nx x LHS RHS (LHS1 x) (RHS1 x),
+    % The lemma lets us assume that x is in L. Th x is this hypothesis, and Nh its
+    % name: the one given by the user after i, if any.
+    mk-hyp range Nx {{ lp:x \in lp:L }} Nh (Th x),
+    % Assume it: h is its proof.
+    @pi-decl Nh (Th x) h\
+      % Rewrite in the body: PF x h proves F1 x = F2 x. The _ is the side goal, a new
+      % one since it can depend on x and h.
+      replace (F1 x) (LHS1 x) (RHS1 x) _ (F2 x) (PF x h) DF),
+  % The proof is the lemma, applied to all its arguments in the order of its
+  % statement. The _ is the eqType: unification finds it.
+  P = app [{{ @eq_big_seq }}, R, Idx, Op, _, L, fun Nx Tx F1, fun Nx Tx F2,
+    fun Nx Tx x\ fun Nh (Th x) h\ PF x h],
+  % If nothing was replaced the proof P' is just reflexivity, otherwise it is P.
+  conclude [DF] T P P' D.
+```
+
+If the operator has other arguments where to rewrite, the rule also calls `replace` on
+each of them. See the rule for `map` in
+[`calc_corelib.elpi`](calc/calc_corelib.elpi), and the description of `replace-bigop`
+in [`relations.db.elpi`](calc/relations.db.elpi). To add a rule, write it in
+
+```coq
+Elpi Accumulate relations.db lp:{{
+  replace-bigop .. :- ..
+}}.
+```
 
 ## Rocq 9.4: fewer parentheses
 

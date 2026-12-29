@@ -22,8 +22,8 @@ Elpi Accumulate lp:{{
 Tactic Notation "fails" string(msg) tactic(t) :=
   elpi fails ltac_string:(msg) ltac_tactic:(t).
 
-(* No lemma to go under a binder: Stdlib's fold_left needs a rule, see         *)
-(* README.md. This is the same definition.                                     *)
+(* No lemma to go under a binder: Stdlib's fold_left needs a rule, see test.v. *)
+(* This is the same definition.                                                *)
 Section FoldLeft.
 Variables (A B : Type) (f : A -> B -> A).
 

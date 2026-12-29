@@ -1,7 +1,7 @@
 % The rewrite steps under the map of Corelib, which is also the one of Stdlib, and
 % under fold_left. Corelib has no fold_left: calc.fold_left is our copy of the one of
-% Stdlib, on which we do not depend. README.md has the rule to use it for the one of
-% Stdlib. The side goals are for x such that In x L
+% Stdlib, on which we do not depend. In tests/test.v there is the rule to use it for
+% the one of Stdlib. The side goals are for x such that In x L
 
 accumulate "Calc/calc".
 

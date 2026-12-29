@@ -219,8 +219,9 @@ calc i: _ (i + 0) = i.
 by [].
 Qed.
 
-(* The same definition as in Stdlib, on which the tests do not depend, and the *)
-(* rule of README.md for it                                                    *)
+(* The same definition as in Stdlib, on which the tests do not depend. To use  *)
+(* the one of Stdlib write List.fold_left in this rule. calc.fold_left is our  *)
+(* copy, for which calc_corelib.elpi has a rule                                *)
 Section FoldLeft.
 Variables (A B : Type) (f : A -> B -> A).
 
