@@ -16,10 +16,8 @@ pred incl -> term, term, term.
 
 %%% rewrite steps %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% The constants convertible to the map of Corelib.
-pred map-symbol gref.
-
-% The constants convertible to the fold_left of Stdlib.
+% The constants convertible to the fold_left of Stdlib. We do not depend on Stdlib,
+% hence there is none at first: who uses it has to add List.fold_left, see README.md
 pred fold-left-symbol gref.
 
 % A term written by the user. It can mention variables that are not in the proof

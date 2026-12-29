@@ -76,10 +76,6 @@ From Calc Extra Dependency "calc_corelib.elpi" as calc_corelib.
 Elpi Db relations.db lp:{{ accumulate "Calc/relations.db". }}.
 Elpi Accumulate relations.db File calc_code.
 Elpi Accumulate relations.db File calc_corelib.
-Elpi Accumulate relations.db lp:{{
-  map-symbol {{:gref map}}.
-  fold-left-symbol {{:gref fold_left}}.
-}}.
 
 Elpi Command add_transitivity.
 Elpi Accumulate Db relations.db.

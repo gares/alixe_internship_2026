@@ -1,13 +1,13 @@
-% The rewrite steps under the operators of Corelib: map and fold_left. They are
-% also for the operators of Stdlib, see map-symbol and fold-left-symbol. The side
-% goals are for x such that In x L
+% The rewrite steps under the map of Corelib, which is also the one of Stdlib, and
+% under the fold_left of Stdlib, which is not in Corelib: since we do not depend on
+% Stdlib we cannot name it here, see fold-left-symbol. The side goals are for x such
+% that In x L
 
 accumulate "Calc/calc".
 
 % map
-replace-in-bigop (app [global Map,A,B,fun Nx Tx F1,L1] as X) Pats New H
-                 (app [global Map,A,B,fun Nx Tx F2,L2]) P' N :-
-  map-symbol Map,
+replace-in-bigop (app [global {{:gref ListDef.map}},A,B,fun Nx Tx F1,L1] as X) Pats New H
+                 (app [global {{:gref ListDef.map}},A,B,fun Nx Tx F2,L2]) P' N :-
   replace-in L1 Pats New H L2 PL NL,
   (@pi-decl Nx Tx x\
     instantiate-rewrite-step Nx x Pats New (Pats1 x) (New1 x),
